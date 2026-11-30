@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tomato Labels: My Tasks</title>
+<script src="/static/theme.js"></script>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header id="appbar"></header>
+<main class="page">
+  <div class="card">
+    <div class="hero">
+      <div class="ring" id="ring"><span id="ringText">0%</span></div>
+      <div class="grow">
+        <h1 id="hello">Your pairs</h1>
+        <p class="muted" id="sum" style="margin:0">Loading…</p>
+      </div>
+      <a class="btn primary" id="go" href="#" hidden style="padding:10px 18px;font-size:15px"></a>
+    </div>
+  </div>
+  <div class="card" id="batchCard" hidden>
+    <div class="card-head"><h2 id="bTitle">Your batch</h2><span class="spacer"></span><span id="bPill"></span></div>
+    <div class="bar" id="bBar"><span class="b-done" id="bFill" style="width:0"></span></div>
+    <p class="muted small" id="bInfo" style="margin:8px 0 0"></p>
+    <div class="row" style="margin-top:12px"><button class="primary" id="nextBatch" hidden></button>
+      <span class="muted small" id="bMsg"></span></div>
+  </div>
+  <div class="callout" id="newHint" hidden>
+    <p><b>New here?</b> Read the <a href="/guide">labelling guide</a> first (about 5 minutes): how to draw a fruit in both
+      images, how to handle hidden fruit, and the keys that make it fast.</p>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="card">
+    <div class="toolbar">
+      <span class="seg" id="filter"><button class="on" data-v="all">All</button><button data-v="todo">To do</button>
+        <button data-v="done">Done</button><button data-v="skipped">Skipped</button></span>
+      <span class="spacer"></span>
+      <span class="muted small">Work in date order, so fruit IDs carry from one day to the next.</span>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th class="num">#</th><th>Taken</th><th class="num">Fruit</th><th class="num">Leaves</th>
+      <th>Status</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+  </div>
+</main>
+<script src="/static/common.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+let TASKS = [];
+const STATUS = { todo: ["todo", "to do"], done: ["done", "done"], skipped: ["skipped", "skipped"] };
+function draw() {
+  const f = $("filter").querySelector("button.on").dataset.v;
+  const firstTodo = TASKS.find(t => t.status === "todo");
+  const rows = TASKS.map((t, i) => [t, i]).filter(([t]) => f === "all" || t.status === f);
+  $("rows").replaceChildren(...(rows.length ? rows.map(([t, i]) => el("tr", {},
+    el("td", { class: "num muted" }, String(i + 1)), el("td", {}, el("b", {}, t.taken_at)),
+    el("td", { class: "num" }, String(t.fruit)), el("td", { class: "num" }, String(t.leaves || 0)),
+    el("td", {}, el("span", { class: "pill " + STATUS[t.status][0], title: t.reason || "" },
+      t.status === "skipped" ? `skipped: ${t.reason}` : STATUS[t.status][1])),
+    el("td", { style: "text-align:right" }, el("a", { class: "btn" + (t === firstTodo ? " primary" : ""), href: "/label?pair=" + t.id },
+      t === firstTodo ? "Continue" : t.status === "todo" ? "Open" : "Look again"))))
+    : [el("tr", {}, el("td", { colspan: "6", class: "empty" }, TASKS.length ? "Nothing in this list." : "No pairs yet. Press “Get my first batch” above, or wait for the project team to assign some."))]));
+}
+// batches: one open batch at a time; "Get next batch" when it is finished
+const fmtDay = (s) => s ? s.slice(5, 16).replace("-", "/") : "";
+async function batchCard(next) {
+  const m = await api("/api/batches/mine");
+  if (!m.enabled) return;
+  const card = $("batchCard"), b = m.current, btn = $("nextBatch");
+  card.hidden = false;
+  if (b) {
+    $("bTitle").textContent = b.kind === "training" ? "Your training batch" : "Your batch";
+    $("bPill").replaceChildren(el("span", { class: "pill todo" }, `${b.done} of ${b.pairs} done`));
+    $("bFill").style.width = (b.pairs ? 100 * b.done / b.pairs : 0) + "%";
+    $("bInfo").textContent = `Pairs from ${fmtDay(b.first_taken)} to ${fmtDay(b.last_taken)}.` +
+      (b.lease_ends ? ` Kept for you until ${new Date(b.lease_ends * 1000).toLocaleDateString([], { day: "numeric", month: "short" })}` +
+        " (every bit of work moves this date on)." : "");
+    btn.hidden = true;
+    if (b.kind === "training") $("bMsg").textContent = "Everyone starts with this short batch, to get used to the tool.";
+  } else {
+    $("bTitle").textContent = m.done ? `Batch finished: ${m.done} done so far` : "Ready to start?";
+    $("bPill").replaceChildren(); $("bBar").hidden = true;
+    $("bInfo").textContent = m.more ? "Get your next batch of about 30 pairs. It stays yours while you work on it."
+                                    : "All batches are taken or done at the moment. Thank you! Come back later.";
+    btn.hidden = !m.more; btn.replaceChildren(icon("play"), m.done ? "Get next batch" : "Get my first batch");
+    if (m.more && !next) { const g = $("go"); g.hidden = true; }
+  }
+}
+$("nextBatch").onclick = async () => {
+  $("nextBatch").disabled = true;
+  try {
+    const r = await api("/api/batches/next", { method: "POST", body: {} });
+    if (r.current && r.first_pair) location.href = "/label?pair=" + r.first_pair;
+    else { toast(r.message || "Nothing left right now"); location.reload(); }
+  } catch (err) { toast(err.message, true); $("nextBatch").disabled = false; }
+};
+document.querySelectorAll("#filter button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#filter button").forEach(x => x.classList.toggle("on", x === b)); draw();
+});
+(async () => {
+  const me = await api("/api/me");
+  appBar(me, "/tasks");
+  TASKS = await api("/api/tasks");
+  const n = TASKS.length, done = TASKS.filter(t => t.status === "done").length, skipped = TASKS.filter(t => t.status === "skipped").length;
+  const todo = n - done - skipped, fruit = TASKS.reduce((s, t) => s + t.fruit, 0), leaves = TASKS.reduce((s, t) => s + (t.leaves || 0), 0);
+  const p = n ? Math.round(100 * (done + skipped) / n) : 0;
+  $("ring").style.setProperty("--p", p); $("ringText").textContent = p + "%";
+  const first = (me.name || me.username).split(" ")[0];
+  $("hello").textContent = n && !todo ? `All done, ${first}. Thank you!` : `Hello, ${first}`;
+  $("sum").textContent = n ? `${done} of ${n} pairs done${skipped ? `, ${skipped} skipped as unusable` : ""}. ${todo ? todo + " to go." : ""}`
+                           : "No pairs are assigned to you yet.";
+  const next = TASKS.find(t => t.status === "todo");
+  if (next) { const g = $("go"); g.hidden = false; g.href = "/label?pair=" + next.id; g.replaceChildren(icon("play"), done ? "Continue labelling" : "Start labelling"); }
+  $("newHint").hidden = !(n && done + skipped === 0 && me.role === "grader");
+  $("stats").replaceChildren(
+    ...[["To do", todo], ["Done", done, "good"], ["Skipped", skipped, skipped ? "warn" : ""], ["Fruit marked", fruit], ["Leaves marked", leaves]]
+      .map(([l, v, c]) => el("div", { class: "stat " + (c || "") }, el("div", { class: "label" }, l), el("div", { class: "value" }, String(v)))));
+  draw();
+  await batchCard(next);
+  setupTour("tasks", [
+    { title: "Welcome", text: "A quick look at your home page. Use Next, or the arrow keys." },
+    { el: "#ring", title: "Your progress", text: "How much of your work is finished (done or skipped)." },
+    { el: "#go", title: "Continue labelling", text: "Opens the next pair you have not finished. This is usually all you need." },
+    { el: "#batchCard", title: "Your batch", text: "Work comes in batches of about 30 pairs in a row. Finish one, then press Get next batch. A batch is kept for you for 7 days after your last work on it; after that it goes back to the others." },
+    { el: "#stats", title: "Your numbers", text: "Pairs to do, done and skipped, and how many fruit and leaves you have marked." },
+    { el: "#filter", title: "Your pairs", text: "Every pair assigned to you, in date order. Filter by to do, done or skipped; open any of them again to correct it." },
+    { el: ".appbar nav a[href='/guide']", title: "The guide", text: "How to label well, with pictures: hidden fruit, ripeness, leaves, keys. Read it once before you start." },
+    { el: ".user-chip", title: "Your account", text: "Your details, and where you choose or change your password." },
+    { el: ".appbar button[title*='mode']", title: "Light or dark", text: "Switch between light and dark. Your choice is remembered on this computer." },
+  ]);
+})();
+</script>
+</body>
+</html>

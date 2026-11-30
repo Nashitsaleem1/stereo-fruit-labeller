@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tomato Labels: Guide</title>
+<script src="/static/theme.js"></script>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header id="appbar"></header>
+<main class="page" style="max-width:1180px">
+  <div class="page-head"><div><h1>Guide</h1><p>Everything you need to label well, review, and run the project.</p></div>
+    <span class="spacer"></span>
+    <span class="seg" id="aud"><button class="on" data-v="grader">I label</button><button data-v="supervisor">I supervise</button>
+      <button data-v="admin">I run the project</button></span></div>
+
+  <div class="guide">
+    <nav class="toc" id="toc" aria-label="Guide contents"></nav>
+    <div>
+      <!-- ======================================================== graders -->
+      <div data-aud="grader">
+        <section class="card" id="start">
+          <h2>1. Getting started</h2>
+          <ol>
+            <li><b>Sign in</b> with your <b>email and password</b>. If you were given a secret key instead (it starts with
+              <code>tl-</code>), press <b>Sign in with your secret key instead</b>; the first time, you are asked to choose a
+              password. Keep the key somewhere safe as a backup.</li>
+            <li>On <b>My tasks</b>, press <b>Start labelling</b>. Work through the pairs <b>in date order</b>, so a fruit keeps
+              the same ID from one day to the next.</li>
+            <li>Mark every tomato you can see, in <b>both</b> images. Then press <b>Done &amp; next</b> (<kbd>D</kbd>).</li>
+          </ol>
+          <div class="callout ok"><p>Everything saves by itself within a second. You can close the page at any time and
+            continue later; a pair you finished can still be opened and corrected.</p></div>
+          <p>Your work is <b>independent</b>: you never see other graders' marks, and they never see yours. That is what lets us
+            measure how reliable the labels are, so please don't compare answers with other graders.</p>
+        </section>
+
+        <section class="card" id="screen">
+          <h2>2. The screen</h2>
+          <p>Every pair is two photos of the same plants taken at the same moment by two cameras side by side:
+            <b>left camera</b> and <b>right camera</b>. The same tomato appears in both, a little shifted sideways.</p>
+          <ul>
+            <li><b>Top bar:</b> the date, the <b>Fruit / Leaves</b> switch, Skip, Previous, <b>Done &amp; next</b>, Next.</li>
+            <li><b>Side panel:</b> the selected fruit (ID, ripeness, hidden level), the list of fruit in this pair, the previous
+              day, view, colour, and keys.</li>
+            <li><b>Zoom</b> with the mouse wheel; both images zoom together. <b>Move the image</b> with right-drag or
+              <kbd>Space</kbd>+drag. <kbd>F</kbd> shows the whole image again.</li>
+          </ul>
+        </section>
+
+        <section class="card" id="fruit">
+          <h2>3. Marking a fruit</h2>
+          <ol>
+            <li>Drag on an empty part of the <b>left</b> image around the tomato: an ellipse appears.</li>
+            <li>Adjust it so it follows the <b>edge of the fruit</b>: drag inside to move it, drag the white dots to resize and
+              turn it. Hold <kbd>Shift</kbd> to keep it round, <kbd>Alt</kbd> to grow it from the centre.</li>
+            <li>The same outline appears in the <b>right</b> image too, <b>dotted</b> (every outline is labelled with its image, e.g. "F14 left" and "F14 right"). It is placed
+              where the fruit you already marked in both images suggest. <b>Drag it onto the tomato</b> and fit its size;
+              then it turns solid. If it already fits, press <kbd>Enter</kbd>. If the tomato can't be seen in that image,
+              press <b>Delete right copy</b>. (Drawing over the copy replaces it. Switch the copying off under <i>View</i>.)
+              A dotted copy left as it is gets a warning when you press Done.</li>
+            <li>With copying off, select the fruit and drag around the same tomato in the other image: it becomes the same
+              fruit (same ID) in that view.
+              If it got its own ID instead (because nothing was selected), the side panel asks
+              <b>"Same fruit as F09?"</b>: press it to join the two. Choosing the existing ID in the Fruit ID list does the same.</li>
+            <li>Set the <b>ripeness</b> with <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>.</li>
+          </ol>
+          <div class="figs">
+            <div class="fig yes"><svg viewBox="0 0 120 100"><circle cx="60" cy="52" r="30" fill="#D55E00"/><path d="M60 20c-6-6-14-6-18-3 6 1 10 4 12 8" stroke="#1f7a55" stroke-width="3" fill="none"/><ellipse cx="60" cy="52" rx="31" ry="31" fill="none" stroke="#fff" stroke-width="2.5"/></svg>
+              <div class="verdict">✓ Good</div><div class="cap">The outline sits on the edge of the fruit.</div></div>
+            <div class="fig no"><svg viewBox="0 0 120 100"><circle cx="60" cy="52" r="30" fill="#D55E00"/><ellipse cx="60" cy="52" rx="44" ry="40" fill="none" stroke="#fff" stroke-width="2.5"/></svg>
+              <div class="verdict">✗ Too loose</div><div class="cap">Makes the fruit look bigger than it is.</div></div>
+            <div class="fig no"><svg viewBox="0 0 120 100"><circle cx="60" cy="52" r="30" fill="#D55E00"/><ellipse cx="60" cy="52" rx="20" ry="18" fill="none" stroke="#fff" stroke-width="2.5"/></svg>
+              <div class="verdict">✗ Too tight</div><div class="cap">Leave out no part of the fruit.</div></div>
+            <div class="fig no"><svg viewBox="0 0 120 100"><circle cx="45" cy="52" r="24" fill="#D55E00"/><circle cx="78" cy="55" r="22" fill="#c45200"/><ellipse cx="61" cy="53" rx="42" ry="27" fill="none" stroke="#fff" stroke-width="2.5"/></svg>
+              <div class="verdict">✗ Two in one</div><div class="cap">Each tomato gets its own outline.</div></div>
+          </div>
+          <p class="muted">Why it matters: the outlines are used to measure fruit size from the two cameras, so a loose or
+            tight outline becomes a wrong size.</p>
+        </section>
+
+        <section class="card" id="hidden">
+          <h2>4. Hidden fruit</h2>
+          <p><b>Always draw the whole fruit</b>, including the part behind a leaf or another fruit, where you think its edge is.
+            Then say how much of it is hidden with <kbd>H</kbd>. Never leave a fruit out because it is hidden.</p>
+          <div class="figs">
+            <div class="fig"><svg viewBox="0 0 120 100"><circle cx="60" cy="52" r="30" fill="#D55E00"/><circle cx="60" cy="52" r="31" fill="none" stroke="#fff" stroke-width="2.5"/></svg>
+              <div class="verdict">Not hidden</div><div class="cap">Solid line.</div></div>
+            <div class="fig"><svg viewBox="0 0 120 100"><circle cx="60" cy="52" r="30" fill="#D55E00"/><path d="M70 10 C100 30 110 60 95 95 L120 95 L120 10z" fill="#5cb85c"/><circle cx="60" cy="52" r="31" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="8 4"/></svg>
+              <div class="verdict">Less than half</div><div class="cap">Long dashes.</div></div>
+            <div class="fig"><svg viewBox="0 0 120 100"><circle cx="60" cy="52" r="30" fill="#D55E00"/><path d="M45 5 C75 30 90 70 70 100 L120 100 L120 5z M0 60 C25 55 45 70 50 100 L0 100z" fill="#5cb85c"/><circle cx="60" cy="52" r="31" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="3 4"/></svg>
+              <div class="verdict">More than half</div><div class="cap">Short dashes. If you only see a small piece, draw your best guess.</div></div>
+          </div>
+          <p>A fruit can be hidden in one camera and visible in the other. Draw it in both and give the larger hidden level.</p>
+        </section>
+
+        <section class="card" id="ripe">
+          <h2>5. Ripeness</h2>
+          <div class="table-wrap"><table><tbody>
+            <tr><td><span class="dot" style="background:#009E73"></span> <kbd>1</kbd> <b>Unripe</b></td><td>Fully green (light or dark). No orange or red.</td></tr>
+            <tr><td><span class="dot" style="background:#E69F00"></span> <kbd>2</kbd> <b>Semi-ripe</b></td><td>Turning: clearly part green and part yellow, orange, pink or red.</td></tr>
+            <tr><td><span class="dot" style="background:#D55E00"></span> <kbd>3</kbd> <b>Fully ripe</b></td><td>Red (or deep orange) almost all over.</td></tr>
+          </tbody></table></div>
+          <p class="muted">Unsure between two classes? Choose the one that covers most of the visible surface. Judge the colour
+            in daylight frames; at night the lamps make everything look warmer, so use <b>Colour → Auto white balance</b>.</p>
+        </section>
+
+        <section class="card" id="days">
+          <h2>6. The same fruit across days</h2>
+          <p>The previous pair's marks appear as <b>grey dashed outlines</b>. If the fruit is still there, <b>click the grey outline</b>
+            to copy it with its ID, then adjust it to where the fruit is now. <b>Copy all from previous day</b> does this for every
+            fruit at once. A new fruit gets a new ID automatically.</p>
+          <p><b>At the start of a batch</b> the grey outlines come from the person who labelled the batch before yours, so
+            the same tomato keeps the same ID across people. Copy them the same way. In an <b>agreement batch</b> you see only
+            small <b>ID tags</b> (a dot with the ID): draw around a tomato that has a tag and it takes that ID; the outline and
+            ripeness are your own judgement. Keep the same ID for the same tomato for the rest of your batch.</p>
+          <p class="muted">Keeping IDs lets us follow each tomato as it grows and ripens, which is one of the main uses of the dataset.</p>
+        </section>
+
+        <section class="card" id="leaves">
+          <h2>7. Leaves</h2>
+          <p>Press <kbd>L</kbd> (or <b>Leaves</b> in the top bar). Leaves are marked with a <b>rotated box</b>: drag to draw it, the
+            white dots resize it, and the <b>round dot above it turns it</b> (with <kbd>Shift</kbd>: in 15° steps). Turn the box so it
+            lies along the leaf. Mark the leaf in both images, then choose its health with <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>…;
+            the choices are listed in the side panel. The fruit stay visible but faint while you work on leaves.</p>
+        </section>
+
+        <section class="card" id="colour">
+          <h2>8. Colour, and pairs you cannot use</h2>
+          <p><b>Colour</b> (side panel) only changes what <i>you</i> see. It never changes the image files or your labels. Use
+            <b>Auto white balance</b> for the blue early-January frames and lamp-lit nights, or <b>White card</b> and click the white
+            paper on the wall in each image. The tool remembers your setting for each pair. On the next pair, <b>Copy from previous pair</b> (or <kbd>C</kbd>)
+            takes the same setting in one press, because pictures 30 minutes apart usually need the same correction.
+            <b>Copy from last edited</b> (<kbd>Shift</kbd>+<kbd>C</kbd>) takes the colour you set most recently, on whichever
+            pair, even one from another day.</p>
+          <p><b>Skip: unusable</b> is for a pair you really cannot label: washed out, too dark, blurry, a person in view, or the camera
+            moved. Pick the reason; you can undo it later.</p>
+        </section>
+
+        <section class="card" id="keys">
+          <h2>9. Keys</h2>
+          <div class="table-wrap"><table class="keys-table"><tbody>
+            <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></td><td>ripeness (fruit) or health (leaves)</td></tr>
+            <tr><td><kbd>H</kbd></td><td>how much the fruit is hidden: none → less than half → more than half</td></tr>
+            <tr><td><kbd>L</kbd></td><td>switch between fruit and leaves</td></tr>
+            <tr><td><kbd>C</kbd> / <kbd>Shift</kbd>+<kbd>C</kbd></td><td>copy the colour of the previous pair / of the last pair you edited</td></tr>
+            <tr><td><kbd>Shift</kbd> + drag</td><td>keep the shape: circle, even resize, straight move, 15° turns</td></tr>
+            <tr><td><kbd>Alt</kbd> + drag</td><td>draw or resize from the centre</td></tr>
+            <tr><td><kbd>Del</kbd> / <kbd>Shift</kbd>+<kbd>Del</kbd></td><td>delete on this image / delete the whole fruit</td></tr>
+            <tr><td><kbd>+</kbd> / <kbd>−</kbd></td><td>zoom in / out (the mouse wheel works too)</td></tr>
+            <tr><td><kbd>M</kbd></td><td>move-image mode on / off (drag moves the picture instead of drawing)</td></tr>
+            <tr><td><kbd>F</kbd></td><td>fit the whole image</td></tr>
+            <tr><td><kbd>D</kbd></td><td>done and next pair</td></tr>
+            <tr><td><kbd>N</kbd> / <kbd>P</kbd></td><td>next / previous pair</td></tr>
+            <tr><td><kbd>Esc</kbd></td><td>deselect</td></tr>
+            <tr><td><kbd>Enter</kbd></td><td>the dotted copy in the other image already fits</td></tr>
+            <tr><td><kbd>?</kbd></td><td>show all shortcuts while labelling</td></tr>
+          </tbody></table></div>
+        </section>
+
+        <section class="card" id="check">
+          <h2>10. Before you press Done</h2>
+          <ul>
+            <li>Every tomato you can see has an outline, including small, green and hidden ones.</li>
+            <li>Every fruit is marked in <b>both</b> images (the list shows <b>L R</b>; a dash means a view is missing).</li>
+            <li>Outlines sit on the fruit edge; ripeness and hidden level are set.</li>
+            <li>Fruit that were there yesterday kept their ID.</li>
+          </ul>
+        </section>
+      </div>
+
+      <!-- ======================================================== supervisors -->
+      <div data-aud="supervisor" hidden>
+        <section class="card" id="s-dash">
+          <h2>Your dashboard</h2>
+          <p>As a supervisor you see everything and change nothing. The <b>Dashboard</b> has:</p>
+          <ul>
+            <li><b>Overview:</b> how much is done, what needs attention, recent activity, progress per grader.</li>
+            <li><b>Pairs:</b> every pair with each grader's status; <b>Review</b> opens it with everyone's marks.</li>
+            <li><b>Agreement</b>, <b>Tomatoes</b>, <b>Timing</b>, <b>Change log</b> and <b>Export</b>.</li>
+            <li><b>Tomatoes:</b> every tomato over time as a strip of small pictures, one ID across all graders. A coloured
+              frame is the tomato's ripeness; a flag means the tool was unsure (<i>split</i>) or a ripeness label goes against
+              the tomato's own timeline.</li>
+          </ul>
+        </section>
+        <section class="card" id="s-review">
+          <h2>Reviewing a pair</h2>
+          <p>The review screen shows both images with every grader's marks, one colour per grader. Untick graders to compare two
+            at a time. Labels read <code>grader:ID ripeness</code>; line style shows the hidden level. Look for fruit only one
+            grader found, outlines that differ a lot, and different ripeness answers.</p>
+        </section>
+        <section class="card" id="s-numbers">
+          <h2>What the agreement numbers mean</h2>
+          <div class="table-wrap"><table><tbody>
+            <tr><td><b>F1 (finding)</b></td><td>Do two graders mark the same objects? 100 % = exactly the same set; a fruit only one
+              of them marked lowers it.</td></tr>
+            <tr><td><b>IoU (outline overlap)</b></td><td>For the same object, how much the two outlines overlap. Above about 80 % is
+              tight agreement; small fruit naturally score lower.</td></tr>
+            <tr><td><b>Size difference</b></td><td>Difference of the long axis between graders, relative to the fruit size.</td></tr>
+            <tr><td><b>Cohen's kappa</b></td><td>Agreement on ripeness or health beyond chance. A common reading: above 0.8 almost
+              perfect, 0.6–0.8 substantial, 0.4–0.6 moderate.</td></tr>
+            <tr><td><b>Weighted kappa</b></td><td>Like kappa for leaf health, but neighbouring classes count as partly right.</td></tr>
+            <tr><td><b>Found by everyone, by hidden level</b></td><td>Shows whether hidden fruit are missed more often.</td></tr>
+          </tbody></table></div>
+          <p class="muted">Only pairs that two or more graders marked done are compared, each camera separately.</p>
+        </section>
+        <section class="card" id="s-timing">
+          <h2>Timing and the change log</h2>
+          <p><b>Active time</b> counts only while a grader is working (input in the last minute), so idle tabs do not inflate it.
+            The <b>change log</b> lists every action with before and after values; nobody can edit or delete it.</p>
+        </section>
+      </div>
+
+      <!-- ======================================================== admins -->
+      <div data-aud="admin" hidden>
+        <section class="card" id="a-people">
+          <h2>Bringing people in</h2>
+          <ol>
+            <li><b>Settings:</b> keep "Accept requests" on and copy the <b>Request form</b> link. Optionally make an
+              <b>invite code</b>: people who use the link with the code are approved at once.</li>
+            <li><b>People:</b> requests without a code wait at the top. Choose the role and press <b>Approve</b>; the key appears
+              once at the top of the page. Send it privately.</li>
+            <li>Or press <b>+ Add person</b> to create an account directly.</li>
+          </ol>
+          <div class="table-wrap"><table><tbody>
+            <tr><td><span class="pill admin">Admin</span></td><td>Everything: people, settings, assigning, removing pairs, export.</td></tr>
+            <tr><td><span class="pill">Supervisor</span></td><td>Sees all progress, marks, agreement, timing, log and export. Changes nothing.</td></tr>
+            <tr><td><span class="pill">Grader</span></td><td>Labels the pairs assigned to them and sees only their own work.</td></tr>
+          </tbody></table></div>
+          <p>People sign in with their <b>email and password</b>; the key is their backup. <b>Forgotten password or lost key?</b>
+            Press <b>New key</b> next to the person and send it: they sign in with it and choose a new password. The old key stops working. <b>Switch off</b> stops an
+            account but keeps its marks.</p>
+        </section>
+        <section class="card" id="a-work">
+          <h2>Giving out work</h2>
+          <p><b>Pairs → Assign</b> gives every pair to the chosen number of graders, least-loaded first, keeping existing
+            assignments. Two or more graders per pair are needed for agreement. A pair nobody can use (for example a person in
+            view) can be <b>removed from labelling</b> for everyone and put back later.</p>
+        </section>
+        <section class="card" id="a-tracks">
+          <h2>One ID per tomato</h2>
+          <p>Graders keep IDs only inside their batch; nobody links by hand. In <b>Tomatoes</b>, press <b>Run linking</b>
+            whenever you want fresh tomato IDs (it uses pairs marked done; the export then carries them). Near the end, press
+            <b>Draw 100 random links</b> and judge each one with <kbd>1</kbd> same, <kbd>2</kbd> different, <kbd>3</kbd>
+            can't tell (about 20 minutes). The share of correct links and its 95 % range go into the paper.</p>
+        </section>
+        <section class="card" id="a-leaf">
+          <h2>Leaf health classes</h2>
+          <p>Set them in <b>Settings</b>, mildest first. A class already used on a marked leaf cannot be removed. Settle the final
+            classes before reporting leaf agreement, because the numbers depend on them.</p>
+        </section>
+        <section class="card" id="a-data">
+          <h2>Data, privacy and backups</h2>
+          <ul>
+            <li><b>Export</b> gives COCO JSON (all graders or one) and CSV tables. Exports use neutral IDs like <code>a007</code>,
+              never names or emails.</li>
+            <li>Image files are never changed by the tool. Colour settings only change what a grader sees.</li>
+            <li>On the server, <code>python manage.py backup</code> runs daily (see DEPLOY.md). Keep a copy off the server too.</li>
+            <li>After updating the tool's code, <b>restart the server</b>. If the labelling page shows a red "server is out of
+              date" bar, that is the reason.</li>
+          </ul>
+        </section>
+      </div>
+
+      <section class="card" id="faq">
+        <h2>Questions</h2>
+        <h3>Is my work saved?</h3><p>Yes, within a second of every change. The top bar says "Saved".</p>
+        <h3>I made a mistake on a finished pair.</h3><p>Open it again from My tasks and fix it; it stays done.</p>
+        <h3>Does the colour setting change the photos?</h3><p>No. It only changes what you see on the screen.</p>
+        <h3>I forgot my password.</h3><p>Ask the project team for a new secret key, sign in with it, and choose a new password
+          under <b>My account</b> (click your name at the top right).</p>
+        <h3>I lost my key.</h3><p>If you still know your password, nothing is lost. Otherwise ask for a new key; the old one stops working.</p>
+        <h3>Dark or light?</h3><p>Use the sun / moon button at the top right. Your choice is remembered on this computer.</p>
+      </section>
+    </div>
+  </div>
+</main>
+<script src="/static/common.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const AUD = { grader: "Labelling", supervisor: "Supervising", admin: "Running the project" };
+function setAud(a) {
+  document.querySelectorAll("#aud button").forEach(b => b.classList.toggle("on", b.dataset.v === a));
+  document.querySelectorAll("[data-aud]").forEach(d => d.hidden = d.dataset.aud !== a);
+  const secs = [...document.querySelectorAll(`[data-aud="${a}"] section`), $("faq")];
+  $("toc").replaceChildren(el("div", { class: "grp" }, AUD[a]),
+    ...secs.map(s => el("a", { href: "#" + s.id }, s.querySelector("h2").textContent)));
+  try { localStorage.setItem("lt-guide", a); } catch (e) { /* not remembered */ }
+}
+document.querySelectorAll("#aud button").forEach(b => b.onclick = () => setAud(b.dataset.v));
+(async () => {
+  const me = await whoAmI();
+  appBar(me, "/guide");
+  let a = null;
+  try { a = localStorage.getItem("lt-guide"); } catch (e) { /* ignore */ }
+  setAud(a || (me && me.role) || "grader");
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tomato Labels: Request Access</title>
+<script src="/static/theme.js"></script>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header id="appbar"></header>
+<main class="auth wide">
+  <div class="card">
+    <h1>Request access</h1>
+    <p class="sub">You will mark tomatoes on greenhouse images for a research dataset (Gebze Technical University and NUST).
+      It takes a few minutes per image pair; <a href="/guide">see how it works</a>.</p>
+    <div id="closed" class="callout warn" hidden><p>Requests are closed at the moment. Please ask the project team.</p></div>
+    <form id="f">
+      <div class="grid two" style="gap:0 14px">
+        <label class="field"><span>Full name</span><input id="name" required maxlength="120" autocomplete="name"></label>
+        <label class="field"><span>Email</span><input id="email" type="email" required maxlength="120" autocomplete="email"></label>
+        <label class="field"><span>Institution</span><input id="inst" required maxlength="120" placeholder="e.g. GTU, NUST" autocomplete="organization"></label>
+        <label class="field"><span>Country</span><input id="country" required maxlength="60" autocomplete="country-name"></label>
+        <label class="field"><span>You are</span><select id="background" required></select></label>
+        <label class="field"><span>Experience labelling images or plants</span><select id="experience" required></select></label>
+      </div>
+      <div class="grid two" style="gap:0 14px">
+        <label class="field"><span>Choose a password</span><input id="pw1" type="password" required minlength="8" maxlength="200" autocomplete="new-password"></label>
+        <label class="field"><span>Password again</span><input id="pw2" type="password" required minlength="8" maxlength="200" autocomplete="new-password"></label>
+      </div>
+      <p class="muted small" style="margin-top:-6px">At least 8 characters. Once approved, you sign in with your email and this password.</p>
+      <label class="check"><input type="checkbox" id="consentData" required><span>I agree that my labels, and the time I take,
+        may be used in the dataset and in publications (my name is not published with them).</span></label>
+      <label class="check"><input type="checkbox" id="consentAck"><span>You may thank me by name in the acknowledgements
+        <span class="muted">(optional)</span>.</span></label>
+      <label class="field" style="margin-top:12px"><span>Invite code <span class="muted" style="font-weight:400">(optional: with a
+        code you can start right away)</span></span><input id="code" maxlength="60" autocomplete="off"></label>
+      <button class="primary" type="submit">Send request</button>
+      <p id="msg" class="err small" role="alert"></p>
+    </form>
+    <div id="done" hidden></div>
+    <p class="muted" style="margin:14px 0 0">Already have a key? <a href="/login">Sign in</a></p>
+  </div>
+</main>
+<script src="/static/common.js"></script>
+<script>
+// look every element up by id: "closed" and "name" are also built-in window properties
+const $ = (id) => document.getElementById(id);
+appBar(null, "/signup");
+const nice = { "student": "a student", "researcher": "a researcher", "agronomist": "an agronomist", "other": "other",
+               "none": "none", "some": "some", "a lot": "a lot" };
+(async () => {
+  const s = await api("/api/signup");
+  if (!s.open) { $("closed").hidden = false; $("f").hidden = true; return; }
+  $("background").append(el("option", { value: "" }, "choose…"), ...s.backgrounds.map(b => el("option", { value: b }, nice[b] || b)));
+  $("experience").append(el("option", { value: "" }, "choose…"), ...s.experience.map(b => el("option", { value: b }, nice[b] || b)));
+  const fromLink = new URLSearchParams(location.search).get("code");
+  if (fromLink) $("code").value = fromLink;
+})();
+$("f").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if ($("pw1").value !== $("pw2").value) { $("msg").textContent = "The two passwords are not the same."; return; }
+  try {
+    const r = await api("/api/signup", { method: "POST", body: { password: $("pw1").value,
+      name: $("name").value, email: $("email").value, institution: $("inst").value, country: $("country").value,
+      background: $("background").value, experience: $("experience").value, code: $("code").value,
+      consent_data: $("consentData").checked, consent_ack: $("consentAck").checked } });
+    $("f").hidden = true;
+    const box = $("done");
+    box.hidden = false;
+    if (r.key) {
+      box.append(el("div", { class: "callout ok" }, el("p", {}, el("b", {}, "You're in. "), "From now on, sign in with your email and "
+        + "the password you chose. This is your secret key, a backup if you forget the password: save it somewhere safe, it "
+        + "will not be shown again.")),
+        el("div", { class: "row", style: "margin-bottom:14px" }, el("code", { class: "keybox" }, r.key), copyButton(() => r.key)),
+        el("a", { class: "btn primary", href: "/guide" }, "Read the 5-minute guide →"), " ",
+        el("a", { class: "btn", href: "/tasks" }, "Go to my tasks"));
+    } else {
+      box.append(el("div", { class: "callout ok" }, el("p", {}, el("b", {}, "Thank you, your request was sent. "),
+        r.code_ok ? "" : "The invite code was not recognised, so ",
+        "the project team will look at it. Once approved, you sign in with your email and the password you chose.")),
+        el("p", {}, "Meanwhile: ", el("a", { href: "/guide" }, "read how labelling works"), "."));
+    }
+  } catch (err) { $("msg").textContent = err.message; }
+});
+</script>
+</body>
+</html>

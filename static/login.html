@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tomato Labels: Sign In</title>
+<script src="/static/theme.js"></script>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header id="appbar"></header>
+<main class="auth">
+  <div class="card">
+    <div id="logo" style="margin-bottom:10px"></div>
+    <h1>Sign in</h1>
+    <p class="sub">Greenhouse tomato stereo dataset · labelling tool</p>
+    <form id="keyForm" hidden>
+      <label class="field"><span>Your secret key</span>
+        <input id="key" type="password" autocomplete="current-password" required placeholder="tl-…"></label>
+      <button class="primary" type="submit">Sign in</button>
+      <p id="msg" class="err small" role="alert"></p>
+    </form>
+    <form id="pwForm">
+      <label class="field"><span>Email or username</span><input id="u" autocomplete="username" required placeholder="you@example.com"></label>
+      <label class="field"><span>Password</span><input id="p" type="password" autocomplete="current-password" required></label>
+      <button class="primary" type="submit">Sign in</button>
+      <p id="msg2" class="err small" role="alert"></p>
+    </form>
+    <p class="small"><a href="#" id="swap">Sign in with your secret key instead</a></p>
+    <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+    <p class="muted" style="margin:0">No account yet? <a href="/signup">Request access</a> · <a href="/guide">Read the guide</a></p>
+  </div>
+</main>
+<script src="/static/common.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+appBar(null, "/login");
+const logo = icon("tomato"); logo.style.cssText = "display:inline-flex;width:40px;height:40px"; $("logo").append(logo);
+// no password yet (signed in with a key): offer to choose one first
+const go = (r) => { location.href = !r.has_password ? "/account?setup" : r.role === "grader" ? "/tasks" : "/admin"; };
+$("keyForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try { go(await api("/api/login", { method: "POST", body: { key: $("key").value.trim() } })); }
+  catch (err) { $("msg").textContent = err.message; }
+});
+$("pwForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try { go(await api("/api/login", { method: "POST", body: { username: $("u").value, password: $("p").value } })); }
+  catch (err) { $("msg2").textContent = err.message; }
+});
+// username and password first; the secret key is one click away (or open /login?key directly)
+function useKey(on) {
+  $("keyForm").hidden = !on; $("pwForm").hidden = on;
+  $("swap").textContent = on ? "Sign in with email and password instead" : "Sign in with your secret key instead";
+  $(on ? "key" : "u").focus();
+}
+$("swap").addEventListener("click", (e) => { e.preventDefault(); useKey($("keyForm").hidden); });
+useKey(new URLSearchParams(location.search).has("key"));
+</script>
+</body>
+</html>

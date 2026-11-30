@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tomato Labels: My Account</title>
+<script src="/static/theme.js"></script>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header id="appbar"></header>
+<main class="page" style="max-width:720px">
+  <div class="callout ok" id="setup" hidden>
+    <p><b>Welcome! Choose a password</b> so you can sign in with your email from now on. Your secret key keeps working as a
+      backup.</p>
+  </div>
+  <div class="page-head"><div><h1>My account</h1><p>Your details and how you sign in.</p></div></div>
+  <div class="card">
+    <h2>You</h2>
+    <div class="table-wrap"><table><tbody id="me"></tbody></table></div>
+    <p class="muted small">To change your name or email, ask the project team.</p>
+  </div>
+  <div class="card">
+    <h2 id="pwTitle">Password</h2>
+    <p class="lead" id="pwLead"></p>
+    <form id="pwForm" style="max-width:380px">
+      <label class="field" id="curWrap"><span>Current password</span>
+        <input id="cur" type="password" autocomplete="current-password"></label>
+      <label class="field"><span>New password</span>
+        <input id="pw1" type="password" autocomplete="new-password" required minlength="8"></label>
+      <label class="field"><span>New password again</span>
+        <input id="pw2" type="password" autocomplete="new-password" required minlength="8"></label>
+      <p class="muted small" style="margin-top:-6px">At least 8 characters. A short sentence is easy to remember and hard to guess.</p>
+      <div class="row"><button class="primary" type="submit" id="pwBtn">Save password</button>
+        <a href="#" id="later" hidden>Later</a></div>
+      <p id="msg" class="err small" role="alert"></p>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Forgot your password?</h2>
+    <p class="muted" style="margin:0">Ask the project team for a new secret key. Sign in with it (<b>Sign in with your secret
+      key instead</b> on the sign-in page), then choose a new password here; you won't need the old one.</p>
+  </div>
+</main>
+<script src="/static/common.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+let ME = null;
+const home = () => ME.role === "grader" ? "/tasks" : "/admin";
+function show() {
+  const rows = [["Name", ME.name || "—"], ["Email (for signing in)", ME.email || "—"], ["Neutral ID", ME.username],
+                ["Role", ROLE_NAME[ME.role] || ME.role], ["Institution", ME.institution || "—"]];
+  $("me").replaceChildren(...rows.map(([k, v]) => el("tr", {}, el("td", { class: "muted", style: "width:40%" }, k), el("td", {}, el("b", {}, v)))));
+  const needCurrent = ME.has_password && ME.signed_in_with !== "key";
+  $("curWrap").hidden = !needCurrent; $("cur").required = needCurrent;
+  $("pwTitle").textContent = ME.has_password ? "Change password" : "Choose a password";
+  $("pwLead").textContent = ME.has_password
+    ? (needCurrent ? "Sign in with your email and password. To change it, type the current one first."
+                   : "You signed in with your secret key, so you can set a new password without the old one.")
+    : "You don't have a password yet: you sign in with your secret key. Choose one to sign in with your email instead.";
+  $("pwBtn").textContent = ME.has_password ? "Change password" : "Save password";
+}
+$("pwForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("msg").textContent = "";
+  if ($("pw1").value !== $("pw2").value) { $("msg").textContent = "The two new passwords are not the same."; return; }
+  try {
+    await api("/api/account/password", { method: "POST", body: { password: $("pw1").value, current_password: $("cur").value } });
+    const first = !ME.has_password;
+    ME.has_password = true; e.target.reset(); show();
+    toast(first ? "Password saved. Next time, sign in with your email and this password." : "Password changed");
+    if (new URLSearchParams(location.search).has("setup")) setTimeout(() => location.href = home(), 1500);
+  } catch (err) { $("msg").textContent = err.message; }
+});
+$("later").onclick = (e) => { e.preventDefault(); location.href = home(); };
+(async () => {
+  ME = await api("/api/me");
+  appBar(ME, "/account");
+  const setup = new URLSearchParams(location.search).has("setup") && !ME.has_password;
+  $("setup").hidden = !setup; $("later").hidden = !setup;
+  show();
+  if (setup) $("pw1").focus();
+})();
+</script>
+</body>
+</html>

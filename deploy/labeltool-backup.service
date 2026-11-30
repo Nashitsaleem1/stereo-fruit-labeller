@@ -1,0 +1,10 @@
+# One backup of the label database; run by labeltool-backup.timer every day.
+[Unit]
+Description=Back up the labelling tool database
+
+[Service]
+Type=oneshot
+User=labeltool
+WorkingDirectory=/srv/labeltool/app
+Environment=LABELTOOL_DATA=/srv/labeltool/data
+ExecStart=/srv/labeltool/venv/bin/python manage.py backup --keep 30

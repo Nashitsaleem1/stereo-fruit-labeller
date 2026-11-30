@@ -1,0 +1,10 @@
+# Daily backup at 03:00. Enable with:  sudo systemctl enable --now labeltool-backup.timer
+[Unit]
+Description=Daily backup of the labelling tool database
+
+[Timer]
+OnCalendar=*-*-* 03:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

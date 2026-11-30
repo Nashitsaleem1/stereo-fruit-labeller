@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tomato Labels: Pair</title>
+<script src="/static/theme.js"></script>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="label">
+<header>
+  <a href="/tasks" class="back" title="Back to my pairs">&larr; <span class="hide-narrow">My tasks</span></a>
+  <h1 id="title">Pair</h1>
+  <span id="pos" class="pill"></span>
+  <span class="layer-switch" title="Switch between marking fruit and leaves (L)">
+    <button id="layerFruit" class="on">Fruit</button><button id="layerLeaf">Leaves</button></span>
+  <span class="spacer"></span>
+  <span id="save" class="muted"></span>
+  <span id="tourSlot"></span>
+  <button id="keysBtn" class="ghost" title="Keyboard shortcuts (?)"><span id="keysIcon"></span><span class="hide-narrow">Shortcuts</span></button>
+  <span id="themeSlot"></span>
+  <button id="skipBtn" title="This image cannot be labelled (washed out, too dark, …)">Skip: unusable</button>
+  <button id="prevBtn" title="Previous pair (P)">&larr; <span class="hide-narrow">Prev</span></button>
+  <button id="doneBtn" class="primary" title="Mark done and go to the next pair (D)">Done &amp; next</button>
+  <button id="nextBtn" title="Next pair (N)"><span class="hide-narrow">Next</span> &rarr;</button>
+</header>
+<div id="skipBar" class="skipbar" hidden></div>
+<dialog id="skipDlg">
+  <form method="dialog" id="skipForm">
+    <h2>Skip this pair as unusable?</h2>
+    <p class="muted" style="margin-top:0">Use this when you cannot mark the fruit, for example a washed-out image.
+      You can undo it later.</p>
+    <div id="skipReasons"></div>
+    <p><input id="skipNote" maxlength="200" placeholder="Note (needed for “other”)" style="width:100%"></p>
+    <div class="dlg-actions">
+      <button value="cancel" formnovalidate>Cancel</button>
+      <button class="primary" value="ok">Skip and go to next</button></div>
+    <p id="skipMsg" class="err"></p>
+  </form>
+</dialog>
+<dialog id="keysDlg" class="wide">
+  <h2>Keyboard shortcuts</h2>
+  <div class="grid two" style="gap:4px 24px">
+    <table class="keys-table"><tbody>
+      <tr><td><b>Drawing</b></td><td></td></tr>
+      <tr><td>drag on empty image</td><td>new ellipse, copied (dotted) into the other image; on the other image it joins the selected fruit</td></tr>
+      <tr><td>drag inside</td><td>move</td></tr>
+      <tr><td>drag a white dot</td><td>resize (end dots also turn)</td></tr>
+      <tr><td><kbd>Shift</kbd> + drag</td><td>keep the shape: circle, even resize, straight move, 15° turns</td></tr>
+      <tr><td><kbd>Alt</kbd> + drag</td><td>from the centre</td></tr>
+      <tr><td>click a grey dashed mark</td><td>copy it from the previous day</td></tr>
+      <tr><td><kbd>Del</kbd> / <kbd>Shift</kbd>+<kbd>Del</kbd></td><td>delete on this image / the whole fruit</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>deselect</td></tr>
+      <tr><td><kbd>Enter</kbd></td><td>the dotted copy already fits</td></tr>
+    </tbody></table>
+    <table class="keys-table"><tbody>
+      <tr><td><b>Answers</b></td><td></td></tr>
+      <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></td><td>ripeness (fruit) or health (leaves)</td></tr>
+      <tr><td><kbd>H</kbd></td><td>how much the fruit is hidden</td></tr>
+      <tr><td><kbd>L</kbd></td><td>switch fruit / leaves</td></tr>
+      <tr><td><kbd>C</kbd> / <kbd>Shift</kbd>+<kbd>C</kbd></td><td>copy the colour of the previous pair / of the last pair you edited</td></tr>
+      <tr><td><b>View and pairs</b></td><td></td></tr>
+      <tr><td><kbd>+</kbd> / <kbd>−</kbd>, wheel</td><td>zoom in / out</td></tr>
+      <tr><td><kbd>M</kbd></td><td>move-image mode on / off</td></tr>
+      <tr><td>right-drag, <kbd>Space</kbd>+drag</td><td>move the image</td></tr>
+      <tr><td><kbd>F</kbd></td><td>fit the whole image</td></tr>
+      <tr><td><kbd>D</kbd></td><td>done and next pair</td></tr>
+      <tr><td><kbd>N</kbd> / <kbd>P</kbd></td><td>next / previous pair</td></tr>
+      <tr><td><kbd>?</kbd></td><td>this list</td></tr>
+    </tbody></table>
+  </div>
+  <p class="muted small">Every change is saved within a second. More help: <a href="/guide" target="_blank">the labelling guide</a>.</p>
+  <div class="dlg-actions"><button class="primary" id="keysClose">Close</button></div>
+</dialog>
+<div class="work">
+  <div class="panes">
+    <div class="pane" id="pane-left"><canvas id="cv-left"></canvas><span class="tag">Left camera</span></div>
+    <div class="pane" id="pane-right"><canvas id="cv-right"></canvas><span class="tag">Right camera</span></div>
+  </div>
+  <aside>
+    <h2 id="hSelected">Selected fruit</h2>
+    <div id="editor" class="muted">Click a fruit, or drag on an image to draw a new one.</div>
+    <h2 id="hList">Fruit in this pair</h2>
+    <div id="fruits" class="fruits"></div>
+    <details open>
+      <summary>Previous day</summary>
+      <div id="prevInfo" class="muted"></div>
+      <div class="tools" style="margin-top:6px"><button id="copyAllBtn" title="Copy every mark from the previous day that is not on this pair yet">Copy all from previous day</button></div>
+      <label class="check small"><input type="checkbox" id="showGhosts" checked> Show previous day's marks</label>
+    </details>
+    <details open>
+      <summary>View</summary>
+      <div class="tools">
+        <button id="zoomInBtn" title="Zoom in (+ key or mouse wheel)">＋ Zoom in</button>
+        <button id="zoomOutBtn" title="Zoom out (− key or mouse wheel)">－ Zoom out</button>
+        <button id="fitBtn" title="Show the whole image (F)">Fit</button>
+        <button id="panBtn" title="While on, dragging moves the image instead of drawing. Key M switches it on and off (or right-drag / Space+drag)">✋ Move image</button>
+      </div>
+      <label class="check small"><input type="checkbox" id="linkViews" checked> Zoom both images together</label>
+      <label class="check small" title="A new outline is also placed in the other image, shifted like the fruit already marked there; you only move it onto the fruit"><input type="checkbox" id="autoCopy" checked> Copy new outlines to the other image</label>
+    </details>
+    <details open>
+      <summary>Colour</summary>
+      <div class="tools">
+        <select id="wbMode" title="White balance">
+          <option value="none">Original colours</option>
+          <option value="auto">Auto white balance</option>
+          <option value="pick">White card (click it)</option>
+        </select>
+        <button id="wbPickBtn" title="Click the white paper on the wall in each image">Pick white again</button>
+      </div>
+      <label class="slider">Brightness <input type="range" id="bright" min="-100" max="100" step="5" value="0"></label>
+      <div class="tools"><button id="colorCopy" title="Use the colour setting of the nearest earlier pair you adjusted (C)">⧉ Copy from previous pair</button>
+        <button id="colorCopyLast" title="Use the colour you set most recently, on whichever pair (Shift+C)">⧉ Copy from last edited</button>
+        <button id="colorReset">Reset colour</button></div>
+      <p id="colorCopyInfo" class="muted small"></p>
+      <p id="wbHint" class="muted small">Only changes what you see; the images and labels stay as they are.</p>
+    </details>
+    <details open>
+      <summary>Keys</summary>
+      <div class="keys">
+        <b>Drag</b>: draw · <b>Shift</b>: keep shape · <b>Alt</b>: from centre<br>
+        <b>1 2 3</b>: ripeness or health · <b>H</b>: hidden · <b>L</b>: fruit / leaves<br>
+        <b>C / Shift+C</b>: copy colour of previous / last edited pair<br>
+        <b>+ / −</b>: zoom · <b>M</b>: move image · <b>F</b>: fit · <b>D</b>: done &amp; next · <b>N / P</b>: next / previous<br>
+        <a href="#" id="keysMore">All shortcuts (?)</a>
+      </div>
+    </details>
+  </aside>
+</div>
+<script src="/static/common.js"></script>
+<script>
+// header extras: theme switch, shortcuts window; the colour panel opens itself when a pair has a saved setting
+document.getElementById("themeSlot").replaceWith(themeButton());
+document.getElementById("keysIcon").replaceWith(icon("keyboard"));
+const keysDlg = document.getElementById("keysDlg");
+document.getElementById("keysBtn").onclick = () => keysDlg.showModal();
+document.getElementById("keysMore").onclick = (e) => { e.preventDefault(); keysDlg.showModal(); };
+document.getElementById("keysClose").onclick = () => keysDlg.close();
+// guided tour of this screen: starts by itself the first time, the Tour button replays it
+const openSection = (name) => () => document.querySelectorAll("aside details").forEach(d => {
+  if (d.querySelector("summary").textContent.trim() === name) d.open = true; });
+setupTour("label", [
+  { title: "Welcome to the labelling screen", text: "This short tour shows what each part does. Use Next, or the arrow keys. You can replay it any time with the Tour button at the top." },
+  { el: "#pane-left", title: "Left camera", text: "Drag on an empty spot around a tomato to draw an ellipse. Drag inside it to move it; drag the white dots to resize and turn it. Mouse wheel zooms." },
+  { el: "#pane-right", title: "Right camera", text: "The same plants from the second camera, slightly shifted sideways. With a fruit selected, draw around the same tomato here: it becomes the same fruit in both views." },
+  { el: ".layer-switch", title: "Fruit or leaves", text: "Switch between marking fruit (ellipses) and leaves (rotated boxes). Key: L." },
+  { el: "#editor", title: "The selected fruit", text: "Its ID, ripeness (keys 1 2 3) and how much of it is hidden (key H). Always draw the whole fruit, even the hidden part." },
+  { el: "#fruits", title: "Fruit in this pair", text: "Everything you have marked. L and R show whether it is marked in the left and right image; a dash means one is still missing." },
+  { el: "#prevInfo", before: openSection("Previous day"), title: "The previous day", text: "Yesterday's marks appear as grey dashed outlines. Click one to copy it with its ID, so each tomato keeps the same ID over time. 'Copy all' does every fruit at once." },
+  { el: "#zoomInBtn", before: openSection("View"), title: "View", text: "Zoom, fit the whole image (F), or switch on Move image to drag the picture around. Both images zoom together." },
+  { el: "#wbMode", before: openSection("Colour"), title: "Colour", text: "For blue morning frames or lamp-lit nights: auto white balance, or click the white card on the wall. It only changes what you see, never the images or your labels." },
+  { el: "#colorCopy", before: openSection("Colour"), title: "Copy the colour of the previous pair", text: "Pairs are taken 30 minutes apart, so the next one usually needs the same correction. Press this (or C) instead of setting it again. 'Copy from last edited' (Shift+C) takes the colour you set most recently, on whichever pair." },
+  { el: "#save", title: "Saving", text: "Every change saves itself within a second. This shows when it is done." },
+  { el: "#skipBtn", title: "Unusable pair", text: "If you really cannot label a pair (washed out, too dark, a person in view), skip it with a reason. You can undo it." },
+  { el: "#doneBtn", title: "Done & next", text: "When every tomato is marked in both images, press this (or D) to go to the next pair." },
+  { el: "#keysBtn", title: "Shortcuts", text: "All keyboard shortcuts in one list (or press ?). The Guide in My tasks explains everything with pictures. Happy labelling!" },
+], { slot: document.getElementById("tourSlot"), delay: 1200 });
+// side-panel sections always start open on every pair; folding one away lasts only until the next page
+document.querySelectorAll("aside details").forEach((d) => {
+  d.open = true;
+  try { localStorage.removeItem("lt-fold-" + d.querySelector("summary").textContent.trim().toLowerCase()); } catch (e) { /* nothing stored */ }
+});
+</script>
+<script src="/static/label.js"></script>
+</body>
+</html>

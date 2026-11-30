@@ -1,0 +1,830 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tomato Labels: Dashboard</title>
+<script src="/static/theme.js"></script>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header id="appbar"></header>
+<div class="dash">
+  <nav class="side" id="side" aria-label="Dashboard sections"></nav>
+  <main class="dash-main">
+
+    <div id="keyCard" class="card keycard" hidden>
+      <div class="card-head"><h2 id="keyFor">Key</h2><span class="spacer"></span>
+        <button id="hideKey" class="ghost">Done, hide it</button></div>
+      <p style="margin-top:0">Send this secret key to them, for example by WhatsApp. It is their password, and it
+        <b>will not be shown again</b>.</p>
+      <div class="row"><code id="keyText" class="keybox"></code><span id="keyCopy"></span></div>
+    </div>
+
+    <!-- ============================================================ overview -->
+    <section data-tab="overview" hidden>
+      <div class="page-head"><div><h1>Overview</h1><p id="ovSub">How the labelling is going.</p></div></div>
+      <div class="stats" id="ovStats"></div>
+      <div class="card">
+        <div class="card-head"><h2>Progress of all assigned work</h2><span class="spacer"></span>
+          <span id="ovBarText" class="muted small"></span></div>
+        <div class="bar" id="ovBar"></div>
+        <div class="legend"><span><i style="background:var(--ok)"></i>done</span>
+          <span><i style="background:var(--warn)"></i>skipped as unusable</span>
+          <span><i style="background:var(--panel-2);outline:1px solid var(--line)"></i>still to do</span></div>
+      </div>
+      <div class="grid two">
+        <div class="card"><h2>Needs attention</h2><div id="ovTodo"></div></div>
+        <div class="card"><div class="card-head"><h2>Recent activity</h2><span class="spacer"></span>
+          <a href="#log">Full change log →</a></div><ul class="feed" id="ovFeed"></ul></div>
+      </div>
+      <div class="card"><div class="card-head"><h2>Graders</h2><span class="spacer"></span><a href="#timing">Timing →</a></div>
+        <div id="ovGraders"></div></div>
+    </section>
+
+    <!-- ============================================================ people -->
+    <section data-tab="people" hidden>
+      <div class="page-head"><div><h1>People</h1><p>Access requests, accounts, roles and keys.</p></div>
+        <span class="spacer"></span><button class="primary" id="addBtn">+ Add person</button></div>
+      <div class="card" id="pendingCard" hidden>
+        <div class="card-head"><h2>Access requests waiting</h2><span id="pendingCount" class="badge"></span></div>
+        <p class="lead">Choose a role and approve: their key appears at the top of the page for you to send.</p>
+        <div id="pending"></div>
+      </div>
+      <div class="card">
+        <div class="toolbar">
+          <input id="pSearch" type="search" placeholder="Search name, email, ID…" style="min-width:220px">
+          <span class="seg" id="pRole"><button class="on" data-v="">Everyone</button><button data-v="grader">Graders</button>
+            <button data-v="supervisor">Supervisors</button><button data-v="admin">Admins</button></span>
+          <label class="row small"><input type="checkbox" id="pShowOff"> show switched off and rejected</label>
+        </div>
+        <div id="people"></div>
+      </div>
+    </section>
+
+    <!-- ============================================================ pairs -->
+    <section data-tab="pairs" hidden>
+      <div class="page-head"><div><h1>Pairs</h1><p>Every stereo pair, who has it, and how far they are.</p></div></div>
+      <div class="card admin-only">
+        <h2>Assign pairs to graders</h2>
+        <p class="lead">For small trials. With batches (the Batches tab) graders take work themselves and you don't need this.
+          Existing assignments are kept; the least loaded graders get new ones first.</p>
+        <div class="row">Give every pair to <input id="per" type="number" value="2" min="1" max="10" style="width:70px"> graders
+          <button id="assignBtn" class="primary">Assign</button></div>
+      </div>
+      <div class="card">
+        <div class="toolbar">
+          <span class="seg" id="pairFilter"><button class="on" data-v="all">All</button><button data-v="open">Not finished</button>
+            <button data-v="done">Finished by all</button><button data-v="skipped">Has skips</button>
+            <button data-v="removed">Removed</button></span>
+          <span class="spacer"></span><span id="pairCount" class="muted small"></span>
+        </div>
+        <div id="pairs"></div>
+      </div>
+    </section>
+
+    <!-- ============================================================ batches -->
+    <section data-tab="batches" hidden>
+      <div class="page-head"><div><h1>Batches</h1><p>Graders take one batch of consecutive pairs at a time ("Get next batch").
+        About 15 % are agreement batches, labelled independently by three graders.</p></div></div>
+      <div class="callout" id="bEmpty" hidden><p>No batches yet. Make the pool with the data paper's
+        <code>scripts/make_label_pool.py</code>, then run <code>python manage.py import-batches "…/label_pool.csv"</code>
+        (see the README). Until then, the Pairs tab's Assign works as before.</p></div>
+      <div class="stats" id="bStats"></div>
+      <div class="card">
+        <div class="toolbar">
+          <span class="seg" id="bFilter"><button class="on" data-v="all">All</button><button data-v="free">Free</button>
+            <button data-v="in progress">In progress</button><button data-v="done">Done</button>
+            <button data-v="agreement">Agreement</button><button data-v="training">Training</button></span>
+          <span class="spacer"></span>
+          <span class="row admin-only small">Keep a batch for <input id="leaseDays" type="number" min="1" max="60" style="width:64px">
+            days without activity <button id="leaseSave">Save</button></span>
+        </div>
+        <div id="bTable"></div>
+      </div>
+    </section>
+
+    <!-- ============================================================ agreement -->
+    <section data-tab="agreement" hidden>
+      <div class="page-head"><div><h1>Agreement between graders</h1>
+        <p>Do independent graders find and mark the same things? This is the Technical Validation of the dataset.</p></div></div>
+      <div class="callout"><p>Only pairs that <b>two or more graders marked done</b> count, each camera separately. Two
+        marks are the same object when their outlines overlap by 30 % or more (IoU ≥ 0.3).</p></div>
+      <div class="tabs" id="agreeTabs"><button class="on" data-v="fruit">Fruit</button><button data-v="leaves">Leaves</button></div>
+      <div id="agreeBody"></div>
+    </section>
+
+    <!-- ============================================================ tracks -->
+    <section data-tab="tracks" hidden>
+      <div class="page-head"><div><h1>Tomatoes over time</h1>
+        <p>Each row is one tomato (T0001, T0002, …): the linking joins every grader's marks into one ID across pairs,
+          batches and people. Nobody links by hand.</p></div>
+        <div class="tools" id="trRunBox"></div></div>
+      <div class="stats" id="trStats"></div>
+      <div class="card" id="checkCard">
+        <div class="card-head"><h2>How accurate are the links?</h2><span class="spacer"></span><span id="ckTools"></span></div>
+        <p class="muted" style="margin-top:0">Once, near the end: judge about 100 random links (two sightings joined as one
+          tomato). Takes about 20 minutes and gives the accuracy for the paper.</p>
+        <div id="ckBody"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Tomatoes</h2><span class="spacer"></span>
+          <select id="trFilter" aria-label="which tomatoes">
+            <option value="all">All</option><option value="flagged">With a flag</option>
+            <option value="split">Split (the tool was not sure)</option><option value="ripeness_disagrees_with_track">Ripeness disagrees</option>
+            <option value="size_jump">Size jump</option><option value="long">Seen 3 times or more</option>
+          </select></div>
+        <div id="trList"></div>
+        <div class="tools" id="trMore"></div>
+      </div>
+    </section>
+
+    <!-- ============================================================ timing -->
+    <section data-tab="timing" hidden>
+      <div class="page-head"><div><h1>Timing</h1><p>How long labelling takes, per grader.</p></div>
+        <span class="spacer"></span><a class="btn" href="/api/admin/timing.csv">⤓ Per-pair CSV</a></div>
+      <div class="callout"><p><b>Active time</b> counts only while the page is open and the grader moved, clicked or typed in
+        the last minute, so an idle tab does not count. <b>Drawing time</b> runs from pressing to releasing the mouse; fruit
+        copied from the previous day have none.</p></div>
+      <div class="stats" id="tStats"></div>
+      <div class="card"><div id="timing"></div></div>
+    </section>
+
+    <!-- ============================================================ change log -->
+    <section data-tab="log" hidden>
+      <div class="page-head"><div><h1>Change log</h1><p>Every action, newest first. Entries can only be added, never
+        changed or deleted.</p></div></div>
+      <div class="card">
+        <div class="toolbar">
+          <select id="logUser"><option value="">Everyone</option></select>
+          <select id="logPair"><option value="">All pairs</option></select>
+          <select id="logKind"><option value="">All actions</option></select>
+          <span class="spacer"></span>
+          <button id="logCsv">⤓ CSV</button>
+        </div>
+        <div id="logTable"></div>
+        <p style="text-align:center"><button id="logMore" hidden>Load older entries</button></p>
+      </div>
+    </section>
+
+    <!-- ============================================================ export -->
+    <section data-tab="export" hidden>
+      <div class="page-head"><div><h1>Export</h1><p>Labels and statistics for analysis and for the paper.</p></div></div>
+      <div class="callout ok"><p>Exports never contain names or emails, only neutral IDs such as <code>a007</code>.</p></div>
+      <div class="grid two">
+        <div class="card"><h2>Labels (COCO JSON)</h2>
+          <p class="lead">One image per camera view; every fruit and leaf with its grader, stereo partner, timing and skips.</p>
+          <div class="row"><a class="btn primary" href="/api/admin/export">⤓ All graders</a>
+            <select id="exUser"><option value="">one grader…</option></select>
+            <a class="btn" id="exUserBtn" href="#" aria-disabled="true">⤓ Download</a></div></div>
+        <div class="card"><h2>Tables (CSV)</h2>
+          <p class="lead">For spreadsheets, R or Python.</p>
+          <div class="row" style="flex-direction:column;align-items:stretch">
+            <a class="btn" href="/api/admin/agreement.csv">⤓ Agreement, one row per fruit</a>
+            <a class="btn" href="/api/admin/leaf-agreement.csv">⤓ Agreement, one row per leaf</a>
+            <a class="btn" href="/api/admin/timing.csv">⤓ Timing, one row per pair and grader</a>
+            <a class="btn" href="/api/admin/log.csv">⤓ Full change log</a></div></div>
+      </div>
+    </section>
+
+    <!-- ============================================================ settings -->
+    <section data-tab="settings" hidden>
+      <div class="page-head"><div><h1>Settings</h1><p>Who can ask for access, and the leaf health classes.</p></div></div>
+      <div class="card">
+        <h2>Access requests</h2>
+        <label class="check"><input type="checkbox" id="reqOpen"><span><b>Accept requests from the link</b><br>
+          <span class="muted small">When off, the request page says requests are closed.</span></span></label>
+        <div class="field" style="max-width:520px;margin:0 0 12px"><label for="code" style="display:block;font-weight:600;font-size:13px;margin-bottom:4px">Invite code (optional)</label>
+          <div class="row" style="flex-wrap:nowrap"><input id="code" placeholder="6 or more characters, or empty for none" style="flex:1;min-width:0">
+            <button id="genBtn" type="button">Make one</button></div></div>
+        <p class="muted small" style="margin-top:-6px">A request with this code is approved at once and the person sees
+          their key on screen. Without it, requests wait for you under People.</p>
+        <div class="row"><button id="codeBtn" class="primary">Save</button><span id="cmsg" class="muted small"></span></div>
+        <h3 style="font-size:13px;margin:18px 0 6px">Links to send</h3>
+        <div id="links"></div>
+      </div>
+      <div class="card">
+        <h2>Leaf health classes</h2>
+        <p class="lead">The choices graders see for each leaf, mildest first (keys 1, 2, 3…). The order matters for the
+          "within one step" agreement. A class already used on a marked leaf cannot be removed.</p>
+        <input id="leafClasses" style="width:100%" placeholder="healthy, disease starting, dead">
+        <div class="row" style="margin:10px 0" id="leafPreview"></div>
+        <div class="row"><button id="leafSave" class="primary">Save classes</button><span id="leafMsg" class="muted small"></span></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<dialog id="addDlg">
+  <form id="addUser" method="dialog">
+    <h2>Add a person</h2>
+    <p class="muted" style="margin-top:0">They get a secret key straight away, shown to you once. The first time they sign
+      in with it, they choose a password and then use their email.</p>
+    <label class="field"><span>Full name</span><input id="nn" required maxlength="120"></label>
+    <label class="field"><span>Email</span><input id="ne" type="email" required maxlength="120"></label>
+    <label class="field"><span>Institution</span><input id="ni" maxlength="120"></label>
+    <label class="field"><span>Role</span><select id="nr"><option value="grader">Grader: labels pairs</option>
+      <option value="supervisor">Supervisor: sees everything, changes nothing</option>
+      <option value="admin">Admin: runs the project</option></select></label>
+    <p id="umsg" class="err"></p>
+    <div class="dlg-actions"><button type="button" id="addCancel">Cancel</button>
+      <button class="primary" type="submit">Add and make key</button></div>
+  </form>
+</dialog>
+
+<script src="/static/common.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+let ME = null, USERS = [], PROGRESS = [];
+const TABS = [
+  ["overview", "Overview", "home", ["admin", "supervisor"], "Project"],
+  ["people", "People", "users", ["admin"], "Project"],
+  ["batches", "Batches", "list", ["admin", "supervisor"], "Project"],
+  ["pairs", "Pairs", "images", ["admin", "supervisor"], "Project"],
+  ["agreement", "Agreement", "check", ["admin", "supervisor"], "Quality"],
+  ["tracks", "Tomatoes", "tomato", ["admin", "supervisor"], "Quality"],
+  ["timing", "Timing", "clock", ["admin", "supervisor"], "Quality"],
+  ["log", "Change log", "list", ["admin", "supervisor"], "Quality"],
+  ["export", "Export", "download", ["admin", "supervisor"], "Data"],
+  ["settings", "Settings", "gear", ["admin"], "Data"],
+];
+const LOADERS = {};
+const tabsFor = () => TABS.filter(t => t[3].includes(ME.role));
+
+function buildSide(badges = {}) {
+  let group = null;
+  const items = [];
+  for (const [id, name, ic, , grp] of tabsFor()) {
+    if (grp !== group) { items.push(el("div", { class: "group" }, grp)); group = grp; }
+    items.push(el("a", { href: "#" + id, "data-tab": id }, icon(ic), name, badges[id] ? el("span", { class: "badge" }, String(badges[id])) : null));
+  }
+  $("side").replaceChildren(...items);
+  markSide();
+}
+function current() { const h = location.hash.slice(1); return tabsFor().some(t => t[0] === h) ? h : "overview"; }
+function markSide() { const c = current(); document.querySelectorAll(".side a").forEach(a => a.classList.toggle("active", a.dataset.tab === c)); }
+async function showTab() {
+  const c = current();
+  document.querySelectorAll("section[data-tab]").forEach(s => s.hidden = s.dataset.tab !== c);
+  markSide();
+  document.title = "Tomato Labels: " + TABS.find(t => t[0] === c)[1];
+  try { await LOADERS[c](); } catch (err) { toast(err.message, true); }
+}
+window.addEventListener("hashchange", showTab);
+
+// ------------------------------------------------------------ shared bits
+function table(head, rows, empty) {
+  const t = el("table", {}, el("thead", {}, el("tr", {}, ...head.map(h => Array.isArray(h) ? el("th", { class: h[1] }, h[0]) : el("th", {}, h)))),
+    el("tbody", {}, ...(rows.length ? rows : [el("tr", {}, el("td", { colspan: String(head.length), class: "empty" }, empty || "Nothing yet."))])));
+  return el("div", { class: "table-wrap" }, t);
+}
+const stat = (label, value, sub, cls) => el("div", { class: "stat " + (cls || "") },
+  el("div", { class: "label" }, label), el("div", { class: "value" }, String(value)), sub ? el("div", { class: "sub" }, sub) : null);
+const btn = (text, fn, cls) => el("button", { class: cls || "", on: { click: async () => {
+  try { await fn(); } catch (err) { toast(err.message, true); } } } }, text);
+const roleSelect = (value) => {
+  const s = el("select", { "aria-label": "role" });
+  for (const r of ["grader", "supervisor", "admin"]) s.append(el("option", r === value ? { value: r, selected: true } : { value: r }, ROLE_NAME[r]));
+  return s;
+};
+const seg = (id, onchange) => {
+  $(id).querySelectorAll("button").forEach(b => b.onclick = () => {
+    $(id).querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); onchange(b.dataset.v);
+  });
+};
+const segValue = (id) => $(id).querySelector("button.on").dataset.v;
+function showKey(name, key) {
+  $("keyFor").textContent = `Secret key for ${name}`;
+  $("keyText").textContent = key;
+  $("keyCopy").replaceChildren(copyButton(() => $("keyText").textContent));
+  $("keyCard").hidden = false;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+$("hideKey").onclick = () => { $("keyCard").hidden = true; $("keyText").textContent = ""; };
+const STATUS_TEXT = { todo: "to do", done: "done", skipped: "skipped" };
+async function getProgress() { PROGRESS = await api("/api/admin/progress"); return PROGRESS; }
+async function getUsers() { USERS = ME.role === "admin" ? await api("/api/admin/users") : []; return USERS; }
+
+// ------------------------------------------------------------ overview
+LOADERS.overview = async () => {
+  const [prog, timing, log] = await Promise.all([getProgress(), api("/api/admin/timing"), api("/api/admin/log?limit=8")]);
+  const users = ME.role === "admin" ? await getUsers() : [];
+  const live = prog.filter(p => !p.excluded);
+  const asg = live.flatMap(p => p.annotators.filter(a => a.role === "grader" || !a.role));
+  const done = asg.filter(a => a.status === "done").length, skipped = asg.filter(a => a.status === "skipped").length;
+  const todo = asg.length - done - skipped;
+  const fruit = asg.reduce((s, a) => s + a.fruit, 0), leaves = asg.reduce((s, a) => s + (a.leaves || 0), 0);
+  const ready = live.filter(p => p.annotators.filter(a => a.status === "done").length >= 2).length;
+  const graders = new Set(asg.map(a => a.username));
+  const pending = users.filter(u => u.status === "pending").length;
+  const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  $("ovSub").textContent = `${plural(live.length, "pair")} in labelling · ${plural(graders.size, "grader")} assigned`;
+  $("ovStats").replaceChildren(
+    stat("Work done", fmt.pc(asg.length ? done / asg.length : null), `${done} of ${asg.length} assignments`, "good"),
+    stat("Pairs ready for agreement", ready, "finished by 2 or more graders"),
+    stat("Fruit marked", fruit, leaves === 1 ? "1 leaf" : `${leaves} leaves`),
+    stat("Skipped as unusable", skipped, skipped ? "see Pairs → Has skips" : "none", skipped ? "warn" : ""),
+    ...(ME.role === "admin" ? [stat("Access requests", pending, pending ? "waiting for you" : "none waiting", pending ? "warn" : "")] : []));
+  const pct = (n) => asg.length ? (100 * n / asg.length) + "%" : "0";
+  $("ovBar").replaceChildren(el("span", { class: "b-done", style: `width:${pct(done)}` }), el("span", { class: "b-skip", style: `width:${pct(skipped)}` }));
+  $("ovBarText").textContent = `${done} done · ${skipped} skipped · ${todo} to do`;
+  const items = [];
+  if (pending) items.push(["warn", `${pending} access request${pending > 1 ? "s" : ""} waiting`, "#people", "Review"]);
+  const unassigned = live.filter(p => !p.annotators.length).length;
+  if (unassigned) items.push(["warn", `${unassigned} pair${unassigned > 1 ? "s have" : " has"} no grader yet`, "#pairs", ME.role === "admin" ? "Assign" : "See"]);
+  if (skipped) items.push(["info", `${skipped} skip${skipped > 1 ? "s" : ""} to look at (washed out, people in view…)`, "#pairs", "See"]);
+  if (ready) items.push(["ok", `${ready} pair${ready > 1 ? "s" : ""} can be compared between graders`, "#agreement", "Agreement"]);
+  if (!asg.length) items.push(["info", "No work assigned yet. Add graders, then assign pairs.", ME.role === "admin" ? "#people" : "#pairs", "Start"]);
+  $("ovTodo").replaceChildren(...(items.length ? items.map(([k, t, h, b]) =>
+    el("div", { class: "callout " + (k === "info" ? "" : k), style: "display:flex;align-items:center;gap:10px" },
+      el("span", { style: "flex:1" }, t), el("a", { class: "btn", href: h }, b)))
+    : [el("p", { class: "muted" }, "Nothing needs you right now.")]));
+  $("ovFeed").replaceChildren(...(log.rows.length ? log.rows.map(e => el("li", {},
+    el("span", { class: "t", title: e.time }, fmt.ago(e.at)),
+    el("span", {}, el("b", {}, e.user || "—"), " ", ACTION[e.kind] || e.kind, e.pair ? ` · ${e.pair}` : "", e.fruit_id ? ` · ${e.fruit_id}` : "")))
+    : [el("li", { class: "muted" }, "No activity yet.")]));
+  const per = {};
+  for (const p of live) for (const a of p.annotators) {
+    const g = per[a.username] || (per[a.username] = { done: 0, skipped: 0, all: 0 });
+    g.all++; if (a.status === "done") g.done++; if (a.status === "skipped") g.skipped++;
+  }
+  const tmap = Object.fromEntries(timing.summary.map(s => [s.user, s]));
+  $("ovGraders").replaceChildren(table(["Grader", "Progress", ["Done", "num"], ["Active min", "num"], ["s per pair", "num"]],
+    Object.entries(per).map(([u, g]) => el("tr", {}, el("td", {}, el("b", {}, u)),
+      el("td", { style: "min-width:160px" }, el("div", { class: "bar" }, el("span", { class: "b-done", style: `width:${100 * g.done / g.all}%` }),
+        el("span", { class: "b-skip", style: `width:${100 * g.skipped / g.all}%` }))),
+      el("td", { class: "num" }, `${g.done} / ${g.all}`), el("td", { class: "num" }, fmt.v(tmap[u] && tmap[u].active_min)),
+      el("td", { class: "num" }, fmt.v(tmap[u] && tmap[u].median_s_per_done_pair)))), "No graders assigned yet."));
+};
+
+// ------------------------------------------------------------ people
+function pendingRow(u) {
+  const rs = roleSelect("grader");
+  return el("div", { class: "callout warn", style: "display:flex;gap:14px;flex-wrap:wrap;align-items:center" },
+    el("div", { style: "flex:1;min-width:240px" }, el("b", {}, u.name), " ", el("span", { class: "muted" }, u.email || ""),
+      el("div", { class: "small muted" }, [u.institution, u.country].filter(Boolean).join(", "), " · ",
+        [u.background, u.experience && `experience: ${u.experience}`].filter(Boolean).join(", "), " · ",
+        u.consent_data ? "agreed to data use" : "no data consent", u.consent_ack ? ", may be thanked by name" : "",
+        " · ", fmt.ago(u.requested))),
+    el("span", { class: "row" }, "as", rs,
+      btn("Approve", async () => {
+        const r = await api(`/api/admin/users/${u.id}/approve`, { method: "POST", body: { role: rs.value } });
+        showKey(u.name, r.key); LOADERS.people();
+      }, "primary"),
+      btn("Reject", async () => {
+        if (!confirm(`Reject the request from ${u.name}?`)) return;
+        await api(`/api/admin/users/${u.id}/reject`, { method: "POST", body: {} }); toast("Request rejected"); LOADERS.people();
+      }, "danger")));
+}
+function drawPeople() {
+  const q = $("pSearch").value.trim().toLowerCase(), role = segValue("pRole"), all = $("pShowOff").checked;
+  const rows = USERS.filter(u => u.status !== "pending")
+    .filter(u => all || u.status === "active")
+    .filter(u => !role || u.role === role)
+    .filter(u => !q || [u.name, u.email, u.username, u.institution].some(x => (x || "").toLowerCase().includes(q)));
+  $("people").replaceChildren(table(["Person", "Role", "Status", "Work", ["Fruit", "num"], ""],
+    rows.map(u => {
+      const rs = roleSelect(u.role);
+      rs.disabled = u.username === ME.username || u.status === "rejected";
+      rs.onchange = async () => {
+        try { await api(`/api/admin/users/${u.id}/role`, { method: "POST", body: { role: rs.value } }); toast(`${u.name || u.username} is now ${ROLE_NAME[rs.value]}`); }
+        catch (err) { toast(err.message, true); }
+        LOADERS.people();
+      };
+      const actions = [];
+      if (u.status === "active") actions.push(btn("New key", async () => {
+        if (!confirm(`Make a new key for ${u.name || u.username}? Their old key stops working.`)) return;
+        const r = await api(`/api/admin/users/${u.id}/key`, { method: "POST", body: {} }); showKey(u.name || u.username, r.key);
+      }));
+      if (u.username !== ME.username && (u.status === "active" || u.status === "disabled"))
+        actions.push(btn(u.status === "active" ? "Switch off" : "Switch on", async () => {
+          if (u.status === "active" && !confirm(`Switch off ${u.name || u.username}? They can no longer sign in; their marks stay.`)) return;
+          await api(`/api/admin/users/${u.id}/status`, { method: "POST", body: { status: u.status === "active" ? "disabled" : "active" } });
+          LOADERS.people();
+        }, u.status === "active" ? "danger ghost" : ""));
+      return el("tr", { class: u.status === "rejected" || u.status === "disabled" ? "dim" : "" },
+        el("td", {}, el("b", {}, u.name || u.username), el("div", { class: "small muted" }, `${u.username} · ${u.email || "no email"}`),
+          u.institution || u.country ? el("div", { class: "small muted" }, [u.institution, u.country].filter(Boolean).join(", ")) : null),
+        el("td", {}, rs),
+        el("td", {}, el("span", { class: "pill " + u.status }, u.status === "disabled" ? "switched off" : u.status),
+          el("div", { class: "small muted" }, u.has_password ? "password" + (u.has_key ? " + key" : "") : u.has_key ? "key only" : "no key yet")),
+        el("td", { style: "min-width:120px" }, ...(u.assigned ? [el("div", { class: "bar" }, el("span", { class: "b-done", style: `width:${100 * u.done / u.assigned}%` })),
+          el("div", { class: "small muted" }, `${u.done} of ${u.assigned} done`)] : [el("span", { class: "muted small" }, "nothing assigned")])),
+        el("td", { class: "num" }, String(u.fruit)),
+        el("td", {}, el("div", { class: "row", style: "justify-content:flex-end" }, ...actions)));
+    }), "Nobody matches."));
+}
+LOADERS.people = async () => {
+  await getUsers();
+  const pending = USERS.filter(u => u.status === "pending");
+  $("pendingCard").hidden = !pending.length;
+  $("pendingCount").textContent = String(pending.length);
+  $("pending").replaceChildren(...pending.map(pendingRow));
+  buildSide({ people: pending.length });
+  drawPeople();
+};
+$("pSearch").oninput = drawPeople;
+$("pShowOff").onchange = drawPeople;
+seg("pRole", drawPeople);
+$("addBtn").onclick = () => { $("umsg").textContent = ""; $("addDlg").showModal(); $("nn").focus(); };
+$("addCancel").onclick = () => $("addDlg").close();
+$("addUser").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    const name = $("nn").value;
+    const r = await api("/api/admin/users", { method: "POST", body: { name, email: $("ne").value,
+      institution: $("ni").value, role: $("nr").value } });
+    $("addDlg").close(); e.target.reset();
+    showKey(name, r.key); LOADERS.people();
+  } catch (err) { $("umsg").textContent = err.message; }
+});
+
+// ------------------------------------------------------------ pairs
+function drawPairs() {
+  const f = segValue("pairFilter");
+  const keep = (p) => {
+    const st = p.annotators.map(a => a.status);
+    if (f === "removed") return p.excluded;
+    if (p.excluded) return f === "all";
+    if (f === "open") return !st.length || st.some(s => s === "todo");
+    if (f === "done") return st.length && st.every(s => s !== "todo");
+    if (f === "skipped") return st.includes("skipped");
+    return true;
+  };
+  const rows = PROGRESS.filter(keep);
+  $("pairCount").textContent = `${rows.length} of ${PROGRESS.length} pairs`;
+  $("pairs").replaceChildren(table(["Taken", "Graders", ["Done", "num"], ""], rows.map(p => {
+    const d = p.annotators.filter(a => a.status !== "todo").length;
+    return el("tr", { class: p.excluded ? "dim" : "" },
+      el("td", {}, el("b", {}, p.taken_at), p.excluded ? el("div", {}, el("span", { class: "pill removed" }, "removed from labelling")) : null),
+      el("td", {}, p.annotators.length ? el("div", { class: "row" }, ...p.annotators.map(a =>
+        el("span", { class: "pill " + a.status, title: a.status === "skipped" ? `skipped: ${a.reason}${a.note ? " – " + a.note : ""}` : "" },
+          `${a.username} · ${a.status === "skipped" ? "skipped: " + a.reason : STATUS_TEXT[a.status]} · ${a.fruit} fruit${a.leaves ? ", " + a.leaves + (a.leaves === 1 ? " leaf" : " leaves") : ""}`)))
+        : el("span", { class: "muted" }, "nobody yet")),
+      el("td", { class: "num" }, p.annotators.length ? `${d} / ${p.annotators.length}` : "—"),
+      el("td", {}, el("div", { class: "row", style: "flex-wrap:nowrap" }, el("a", { class: "btn", href: "/review?pair=" + p.id }, "Review"),
+        ME.role === "admin" ? btn(p.excluded ? "Put back" : "Remove", async () => {
+          if (!p.excluded && !confirm(`Remove ${p.taken_at} from labelling for everyone? You can put it back later.`)) return;
+          await api(`/api/admin/pairs/${p.id}/exclude`, { method: "POST", body: { excluded: !p.excluded } }); LOADERS.pairs();
+        }, p.excluded ? "" : "ghost danger") : null)));
+  }), "No pairs match."));
+}
+LOADERS.pairs = async () => { await getProgress(); drawPairs(); };
+seg("pairFilter", drawPairs);
+$("assignBtn").onclick = async () => {
+  try { const r = await api("/api/admin/assign", { method: "POST", body: { per_pair: +$("per").value } });
+        toast(r.added !== undefined ? `Assigned: ${r.added} new` : "Assigned"); LOADERS.pairs(); }
+  catch (err) { toast(err.message, true); }
+};
+
+// ------------------------------------------------------------ batches
+let BATCHES = null;
+const SRC_NAME = { dec_mar: "Dec–Mar", autumn: "Oct–Nov", oct_week: "Oct week" };
+function drawBatches() {
+  const f = segValue("bFilter"), r = BATCHES;
+  const rows = r.batches.filter(b => f === "all" || b.state === f || b.kind === f);
+  const graders = ME.role === "admin" ? USERS.filter(u => u.status === "active").map(u => u.username) : [];
+  $("bTable").replaceChildren(table(["Batch", "Pairs taken", "Kind", "Graders", ""], rows.map(b => {
+    const chips = b.claims.map(c => el("span", { class: "pill " + (c.status === "done" ? "done" : c.status === "open" ? "todo" : "removed"),
+      title: c.status === "released" ? `given back: ${c.released_why}` : c.status === "open" && c.last_activity ? `last work ${fmt.ago(c.last_activity)}` : "" },
+      `${c.user} · ${c.status === "open" ? `${c.done}/${c.pairs}` : c.status === "done" ? "done" : "given back"}`,
+      ME.role === "admin" && c.status === "open" ? el("a", { href: "#", title: "Take this batch back", style: "margin-left:6px",
+        on: { click: async (e) => { e.preventDefault();
+          if (!confirm(`Take batch ${b.id} back from ${c.user}? Their finished pairs stay theirs.`)) return;
+          try { await api(`/api/admin/batches/${b.id}/release`, { method: "POST", body: { username: c.user } }); LOADERS.batches(); }
+          catch (err) { toast(err.message, true); } } } }, "✕") : null));
+    const actions = [];
+    if (ME.role === "admin") {
+      const who = el("select", { "aria-label": "give to" }, el("option", { value: "" }, "give to…"), ...graders.map(g => el("option", { value: g }, g)));
+      who.onchange = async () => {
+        if (!who.value) return;
+        try { await api(`/api/admin/batches/${b.id}/give`, { method: "POST", body: { username: who.value } }); toast(`Batch ${b.id} given to ${who.value}`); LOADERS.batches(); }
+        catch (err) { toast(err.message, true); }
+      };
+      const kind = el("select", { "aria-label": "kind" }, ...["normal", "agreement", "training"].map(k => el("option", k === b.kind ? { value: k, selected: true } : { value: k }, k)));
+      kind.onchange = async () => {
+        try { await api(`/api/admin/batches/${b.id}/kind`, { method: "POST", body: { kind: kind.value, target: 3 } }); LOADERS.batches(); }
+        catch (err) { toast(err.message, true); }
+      };
+      actions.push(kind, who);
+    }
+    const need = b.kind === "training" ? "everyone" : b.kind === "agreement" ? `${b.filled}/${b.target} graders` : "1 grader";
+    return el("tr", {},
+      el("td", {}, el("b", {}, `#${b.id}`), el("div", { class: "small muted" }, `${SRC_NAME[b.source] || b.source} · ${b.period}`)),
+      el("td", {}, `${fmtDay(b.first_taken)} → ${fmtDay(b.last_taken)}`, el("div", { class: "small muted" }, `${b.size} pairs`)),
+      el("td", {}, el("span", { class: "pill " + (b.kind === "agreement" ? "info" : b.kind === "training" ? "warn" : "") }, b.kind),
+        el("div", { class: "small muted" }, need)),
+      el("td", {}, b.claims.length ? el("div", { class: "row" }, ...chips) : el("span", { class: "muted" }, b.state === "free" ? "free" : "—")),
+      el("td", {}, el("div", { class: "row", style: "justify-content:flex-end" }, ...actions)));
+  }), r.batches.length ? "No batches match." : "No batches yet."));
+}
+const fmtDay = (s) => s ? s.slice(5, 16).replace("-", "/") : "";
+LOADERS.batches = async () => {
+  if (ME.role === "admin" && !USERS.length) await getUsers();
+  const r = BATCHES = await api("/api/admin/batches");
+  const bs = r.batches, by = (st) => bs.filter(b => b.state === st).length;
+  const agree = bs.filter(b => b.kind === "agreement");
+  $("bEmpty").hidden = !!bs.length;
+  $("leaseDays").value = r.lease_days;
+  $("bStats").replaceChildren(...(bs.length ? [
+    stat("Batches", bs.length, `${bs.reduce((s, b) => s + b.size, 0)} pairs in them`),
+    stat("Done", by("done"), fmt.pc(bs.length ? by("done") / bs.length : null), "good"),
+    stat("In progress", by("in progress"), `${by("free")} still free`),
+    stat("Agreement batches", `${agree.filter(b => b.state === "done").length} / ${agree.length}`, "finished by all 3 graders"),
+    stat("Time left (estimate)", r.hours_left === null ? "—" : r.hours_left + " h",
+      r.median_min_per_pair ? `${r.remaining_pair_labellings} pair labellings × ${r.median_min_per_pair} min` : "after the first finished pairs"),
+    stat("Active graders", r.active_graders_14d, "in the last 14 days"),
+  ] : []));
+  drawBatches();
+};
+seg("bFilter", () => BATCHES && drawBatches());
+$("leaseSave").onclick = async () => {
+  try { await api("/api/admin/batch-settings", { method: "POST", body: { lease_days: +$("leaseDays").value } }); toast("Saved"); }
+  catch (err) { toast(err.message, true); }
+};
+
+// ------------------------------------------------------------ agreement
+let AGREE = null;
+const metric = (name, value, help) => el("div", { class: "metric" }, el("div", { class: "name" }, name),
+  el("div", { class: "value" }, value), el("div", { class: "help" }, help));
+function drawAgreement() {
+  const which = $("agreeTabs").querySelector("button.on").dataset.v;
+  const leaf = which === "leaves";
+  const r = leaf ? AGREE.leaves : AGREE, s = r.summary;
+  const n = leaf ? s.leaves : s.fruits;
+  if (!s.images_compared || !n) {
+    $("agreeBody").replaceChildren(el("div", { class: "card empty" }, s.images_compared
+      ? "No leaves marked on the finished pairs yet." : "Not enough finished pairs yet: at least two graders need to mark the same pair done."));
+    return;
+  }
+  const thing = leaf ? "leaves" : "fruit";
+  const metrics = leaf ? [
+    metric("Finding leaves (F1)", fmt.pc(s.detection_f1), "100 % = every grader marked exactly the same leaves."),
+    metric("Box overlap (IoU)", fmt.pc(s.box_iou), "How well the boxes of the same leaf overlap."),
+    metric("Size difference", fmt.pc(s.size_difference), "Difference of the long side, relative to its size."),
+    metric("Angle difference", s.angle_difference_deg === null ? "—" : s.angle_difference_deg + "°", "How differently the same leaf was turned."),
+    metric("Same health", fmt.pc(s.health_agreement), `Cohen's kappa ${fmt.v(s.health_kappa)} (1 = perfect, 0 = chance).`),
+    metric("Health within one step", fmt.pc(s.health_within_one_step), `Weighted kappa ${fmt.v(s.health_weighted_kappa)}: neighbouring classes count partly.`),
+  ] : [
+    metric("Finding fruit (F1)", fmt.pc(s.detection_f1), "100 % = every grader marked exactly the same fruit."),
+    metric("Outline overlap (IoU)", fmt.pc(s.outline_iou), "How well the ellipses of the same fruit overlap."),
+    metric("Size difference", fmt.pc(s.size_difference), "Difference of the long axis, relative to its size."),
+    metric("Same ripeness", fmt.pc(s.ripeness_agreement), `Cohen's kappa ${fmt.v(s.ripeness_kappa)} (1 = perfect, 0 = chance).`),
+    metric("Same hidden level", fmt.pc(s.hidden_level_agreement), "Not hidden, less than half, more than half."),
+  ];
+  const OCC = { none: "not hidden", less_than_half: "less than half hidden", more_than_half: "more than half hidden" };
+  const groups = leaf ? s.by_health.map(b => [b.health, b]) : Object.entries(s.by_hidden_level).map(([k, b]) => [OCC[k], b]);
+  $("agreeBody").replaceChildren(
+    el("div", { class: "stats" }, stat("Images compared", s.images_compared, "each camera counts"),
+      stat(`${thing[0].toUpperCase() + thing.slice(1)} found`, n, "by at least one grader"),
+      stat("Found by everyone", s.found_by_all, fmt.pc(s.found_by_all / n), "good"),
+      stat("Found by only one", s.found_by_one, fmt.pc(s.found_by_one / n), s.found_by_one ? "warn" : "")),
+    el("div", { class: "card" }, el("h2", {}, "How well graders agree"), el("div", { class: "metric-list" }, ...metrics)),
+    el("div", { class: "card" }, el("h2", {}, leaf ? "Are diseased leaves missed more often?" : "Are hidden fruit missed more often?"),
+      table([leaf ? "Health (worst answer)" : "Hidden level (largest answer)", ["Found by everyone", "num"], ["Share of graders who found each", "num"]],
+        groups.map(([k, b]) => el("tr", {}, el("td", {}, k), el("td", { class: "num" }, `${b.found_by_all} of ${leaf ? b.leaves : b.fruits}`),
+          el("td", { class: "num" }, fmt.pc(b.mean_share_of_graders_who_found_it)))))),
+    el("div", { class: "card" }, el("div", { class: "card-head" }, el("h2", {}, "Per image"), el("span", { class: "spacer" }),
+        el("a", { class: "btn", href: leaf ? "/api/admin/leaf-agreement.csv" : "/api/admin/agreement.csv" }, `⤓ One row per ${leaf ? "leaf" : "fruit"} (CSV)`)),
+      table(["Pair", "Camera", `${thing} per grader`, ["Total", "num"], ["Missed by someone", "num"], ["F1", "num"], ""],
+        r.images.map(im => el("tr", {}, el("td", {}, im.taken_at), el("td", {}, im.side),
+          el("td", {}, Object.entries(im.counts).map(([g, c]) => `${g}: ${c}`).join(", ")),
+          el("td", { class: "num" }, String(leaf ? im.leaves : im.fruits)), el("td", { class: "num" }, String(im.missed_by_someone)),
+          el("td", { class: "num" }, fmt.pc(im.f1)), el("td", {}, el("a", { href: "/review?pair=" + im.pair_id }, "Review")))))));
+}
+LOADERS.agreement = async () => { AGREE = await api("/api/admin/agreement"); drawAgreement(); };
+$("agreeTabs").querySelectorAll("button").forEach(b => b.onclick = () => {
+  $("agreeTabs").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); if (AGREE) drawAgreement();
+});
+
+// ------------------------------------------------------------ tracks (tomatoes over time) and the link check
+let TRACKS = null, TR_SHOW = 40;
+const RIPE_SHORT = { "unripe": "U", "semi-ripe": "S", "fully-ripe": "F" };
+const RIPE_COL = { "unripe": "#009E73", "semi-ripe": "#E69F00", "fully-ripe": "#D55E00" };
+const FLAG_TEXT = { split: "split: the tool was not sure", ripeness_disagrees_with_track: "ripeness disagrees with the track",
+  size_jump: "size jump" };
+const crop = (pid, side, cx, cy, r, px) => `/img/${pid}/${side}/crop?cx=${cx}&cy=${cy}&r=${r}&px=${px || 96}`;
+LOADERS.tracks = async () => {
+  TRACKS = await api("/api/admin/tracks");
+  TR_SHOW = 40;
+  const s = TRACKS.summary;
+  $("trRunBox").replaceChildren(...(ME.role === "admin" ? [btn("Run linking", async () => {
+    const r = await api("/api/admin/link", { method: "POST", body: {} });
+    toast(`Linked: ${r.summary.tracks} tomatoes, ${r.summary.links} links`); LOADERS.tracks();
+  }, "primary")] : []));
+  $("trStats").replaceChildren(...(s ? [
+    stat("Tomatoes", s.tracks, `${s.tracks_single} seen only once`),
+    stat("Links", s.links, s.mean_confidence !== null ? `mean confidence ${s.mean_confidence}` : ""),
+    stat("Split", s.tracks_split, "where the choice was unclear", s.tracks_split ? "warn" : ""),
+    stat("Ripeness flags", s.ripeness_flags, "labels that go against the tomato's own timeline"),
+    stat("Last run", new Date(s.at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      new Date(s.at * 1000).toLocaleDateString([], { dateStyle: "medium" })),
+  ] : [el("p", { class: "muted" }, ME.role === "admin" ? "Not linked yet: press Run linking (it uses pairs marked done)."
+                                                      : "Not linked yet: an admin runs the linking.")]));
+  drawTracks();
+  LOADERS.check();
+};
+function drawTracks() {
+  const f = $("trFilter").value;
+  const list = (TRACKS ? TRACKS.tracks : []).filter(t => f === "all" ? true : f === "flagged" ? t.flags.length
+    : f === "long" ? t.sightings >= 3 : t.flags.includes(f));
+  $("trList").replaceChildren(...(list.length ? list.slice(0, TR_SHOW).map(t => el("div", { class: "track" },
+    el("div", { class: "track-head" }, el("b", {}, t.track_id),
+      el("span", { class: "muted" }, ` ${t.period || ""} · ${t.start}${t.end !== t.start ? " → " + t.end : ""} · ${t.sightings} sighting${t.sightings > 1 ? "s" : ""}`),
+      ...t.flags.map(x => el("span", { class: "pill warn" }, FLAG_TEXT[x] || x))),
+    el("div", { class: "strip" }, ...t.steps.map(st => el("figure", { title:
+        `${st.taken_at}\n${st.graders.map(g => g.user + " " + g.fruit_id).join(", ")}\nripeness: ${st.ripeness.join(", ")}` +
+        (st.ripeness_track && st.ripeness.some(r => r !== st.ripeness_track) ? ` (track says ${st.ripeness_track})` : "") +
+        (st.confidence !== null ? `\nlink confidence ${st.confidence}` : "") + (st.flags.length ? "\n" + st.flags.map(x => FLAG_TEXT[x] || x).join("; ") : "") },
+      el("img", { loading: "lazy", alt: st.taken_at, src: crop(st.pair_id, st.side, st.cx, st.cy, st.r),
+        style: `border-color:${RIPE_COL[st.ripeness_track] || "var(--line)"}` }),
+      el("figcaption", {}, st.taken_at.slice(5, 16).replace(" ", " "),
+        el("span", { class: st.flags.length ? "bad" : "" }, " " + st.ripeness.map(r => RIPE_SHORT[r] || "?").join("")))))))
+  ) : [el("p", { class: "muted" }, TRACKS && TRACKS.tracks.length ? "No tomato matches this filter." : "Nothing linked yet.")]));
+  $("trMore").replaceChildren(...(list.length > TR_SHOW ? [btn(`Show more (${list.length - TR_SHOW} left)`, () => { TR_SHOW += 40; drawTracks(); })] : []));
+}
+$("trFilter").onchange = () => { TR_SHOW = 40; drawTracks(); };
+
+LOADERS.check = async () => {
+  const c = await api("/api/admin/link-check");
+  const admin = ME.role === "admin";
+  $("ckTools").replaceChildren(...(admin ? [btn(c.total ? "Add 100 more" : "Draw 100 random links", async () => {
+    const r = await api("/api/admin/link-check/sample", { method: "POST", body: { n: 100 } });
+    toast(r.added ? `${r.added} links drawn` : "No links to draw: run the linking first"); LOADERS.check();
+  }, c.total ? "" : "primary")] : []));
+  const result = c.answered ? el("div", { class: "stats" },
+    stat("Correct links", c.accuracy !== null ? Math.round(c.accuracy * 100) + " %" : "—",
+      c.ci_low !== null ? `95 % range ${Math.round(c.ci_low * 100)}–${Math.round(c.ci_high * 100)} %` : ""),
+    stat("Checked", `${c.answered} of ${c.total}`, `${c.same} same, ${c.different} different, ${c.unsure} can't tell`)) : null;
+  const body = [];
+  if (result) body.push(result);
+  if (c.next && admin) {
+    const n = c.next, [sa, sb] = (n.side || "left/left").split("/");
+    const ans = async (v) => { document.onkeydown = null; await api(`/api/admin/link-check/${n.id}`, { method: "POST", body: { answer: v } }); LOADERS.check(); };
+    body.push(el("div", { class: "check-pair" },
+      el("figure", {}, el("img", { src: crop(n.pair_a, sa, n.a_cx, n.a_cy, n.a_r, 220), alt: "first sighting" }), el("figcaption", {}, n.taken_a || "")),
+      el("figure", {}, el("img", { src: crop(n.pair_b, sb, n.b_cx, n.b_cy, n.b_r, 220), alt: "second sighting" }), el("figcaption", {}, n.taken_b || ""))),
+      el("p", {}, "Is the circled tomato the ", el("b", {}, "same tomato"), " in both pictures?"),
+      el("div", { class: "tools" }, btn("1 · Same", () => ans("same"), "primary"), btn("2 · Different", () => ans("different")),
+        btn("3 · Can't tell", () => ans("unsure"))));
+    document.onkeydown = (ev) => {
+      if (current() !== "tracks" || ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
+      if (ev.key === "1") ans("same"); else if (ev.key === "2") ans("different"); else if (ev.key === "3") ans("unsure");
+    };
+  } else {
+    document.onkeydown = null;
+    if (c.total && !c.next) body.push(el("p", { class: "muted" }, "All drawn links are checked. Report the correct-link share and its 95 % range; " +
+      "\"can't tell\" answers are left out of it."));
+    else if (!c.total) body.push(el("p", { class: "muted" }, admin ? "No links drawn yet." : "No links drawn yet (an admin does this)."));
+  }
+  $("ckBody").replaceChildren(...body);
+};
+
+// ------------------------------------------------------------ timing
+LOADERS.timing = async () => {
+  const r = await api("/api/admin/timing");
+  const mins = r.summary.reduce((s, x) => s + (x.active_min || 0), 0);
+  const done = r.summary.reduce((s, x) => s + x.done, 0);
+  const meds = r.summary.map(x => x.median_s_per_done_pair).filter(x => x !== null).sort((a, b) => a - b);
+  $("tStats").replaceChildren(stat("Active time, all graders", mins >= 90 ? (mins / 60).toFixed(1) + " h" : Math.round(mins) + " min"),
+    stat("Pairs done", done), stat("Typical time per pair", meds.length ? meds[Math.floor(meds.length / 2)] + " s" : "—", "median of the graders' medians"));
+  $("timing").replaceChildren(table(["Grader", ["Opened", "num"], ["Done", "num"], ["Active min", "num"], ["s per done pair", "num"],
+    ["Fruit", "num"], ["Copied", "num"], ["Drawing s per fruit", "num"]],
+    r.summary.map(s => el("tr", {}, el("td", {}, el("b", {}, s.user)), el("td", { class: "num" }, fmt.v(s.opened)), el("td", { class: "num" }, fmt.v(s.done)),
+      el("td", { class: "num" }, fmt.v(s.active_min)), el("td", { class: "num" }, fmt.v(s.median_s_per_done_pair)),
+      el("td", { class: "num" }, fmt.v(s.fruit)), el("td", { class: "num" }, fmt.v(s.copied)), el("td", { class: "num" }, fmt.v(s.mean_draw_s_per_drawn_fruit)))),
+    "No pairs opened yet."));
+};
+
+// ------------------------------------------------------------ change log
+const ACTION = { mark_add: "drew a fruit", mark_change: "changed a fruit", mark_delete: "deleted a fruit",
+  mark_rename: "renamed a fruit", leaf_add: "drew a leaf", leaf_change: "changed a leaf",
+  leaf_delete: "deleted a leaf", leaf_rename: "renamed a leaf", leaf_classes: "changed leaf classes", open: "opened a pair",
+  status: "set pair status", colour: "changed colour", login: "signed in", logout: "signed out",
+  request: "requested access", request_approved_by_code: "joined with invite code", approve: "approved a request",
+  reject: "rejected a request", new_key: "made a new key", add_user: "added a person", role: "changed a role",
+  user_active: "switched someone on", user_disabled: "switched someone off", requests: "changed request settings",
+  password_set: "chose a password", password_changed: "changed password",
+  assign: "assigned pairs", exclude: "removed a pair", include: "put a pair back",
+  link_run: "linked the tomatoes", link_check_sample: "drew links to check" };
+const KIND_CLASS = (k) => /delete|reject|disabled|exclude/.test(k) ? "bad" : /add|approve|active|include/.test(k) ? "ok" : /login|logout|open/.test(k) ? "" : "info";
+let logOldest = null, logFilled = false;
+function logQuery(extra) {
+  const q = new URLSearchParams();
+  if ($("logUser").value) q.set("user", $("logUser").value);
+  if ($("logPair").value) q.set("pair", $("logPair").value);
+  if ($("logKind").value) q.set("kind", $("logKind").value);
+  for (const [k, v] of Object.entries(extra || {})) q.set(k, v);
+  return q.toString();
+}
+function logRow(e) {
+  const detail = e.before || e.after ? el("details", { class: "log-detail" }, el("summary", {}, "before / after"),
+    el("pre", {}, JSON.stringify({ before: e.before, after: e.after }, null, 1))) : null;
+  return el("tr", {}, el("td", { title: e.time, style: "white-space:nowrap" }, fmt.ago(e.at), el("div", { class: "small muted" }, e.time)),
+    el("td", {}, e.user ? el("b", {}, e.user) : "—", e.role ? el("div", { class: "small muted" }, e.role) : null),
+    el("td", {}, e.pair || ""), el("td", {}, el("span", { class: "pill " + KIND_CLASS(e.kind) }, ACTION[e.kind] || e.kind)),
+    el("td", {}, e.fruit_id || ""), el("td", {}, e.detail || "", detail));
+}
+async function loadLog(more) {
+  if (!logFilled) {
+    logFilled = true;
+    const prog = PROGRESS.length ? PROGRESS : await getProgress();
+    prog.forEach(p => $("logPair").append(el("option", { value: p.id }, p.taken_at)));
+    const names = ME.role === "admin" ? (USERS.length ? USERS : await getUsers()).map(u => [u.username, u.name])
+      : [...new Set(prog.flatMap(p => p.annotators.map(a => a.username)))].map(u => [u, ""]);
+    names.forEach(([u, n]) => $("logUser").append(el("option", { value: u }, n ? `${n} (${u})` : u)));
+  }
+  const r = await api("/api/admin/log?" + logQuery(more && logOldest ? { before_id: logOldest } : {}));
+  if ($("logKind").options.length === 1) r.kinds.forEach(k => $("logKind").append(el("option", { value: k }, ACTION[k] || k)));
+  if (more) $("logTable").querySelector("tbody").append(...r.rows.map(logRow));
+  else $("logTable").replaceChildren(table(["When", "Who", "Pair", "Action", "Item", "What"], r.rows.map(logRow), "Nothing matches."));
+  logOldest = r.rows.length ? r.rows[r.rows.length - 1].id : logOldest;
+  $("logMore").hidden = !r.more;
+}
+LOADERS.log = () => { logOldest = null; return loadLog(false); };
+["logUser", "logPair", "logKind"].forEach(id => $(id).onchange = () => { logOldest = null; loadLog(false); });
+$("logMore").onclick = () => loadLog(true);
+$("logCsv").onclick = () => { location.href = "/api/admin/log.csv?" + logQuery(); };
+
+// ------------------------------------------------------------ export
+LOADERS.export = async () => {
+  if ($("exUser").options.length > 1) return;
+  const prog = PROGRESS.length ? PROGRESS : await getProgress();
+  [...new Set(prog.flatMap(p => p.annotators.map(a => a.username)))].sort()
+    .forEach(u => $("exUser").append(el("option", { value: u }, u)));
+};
+$("exUser").onchange = () => { $("exUserBtn").href = $("exUser").value ? "/api/admin/export?user=" + encodeURIComponent($("exUser").value) : "#"; };
+$("exUserBtn").onclick = (e) => { if (!$("exUser").value) { e.preventDefault(); toast("Choose a grader first"); } };
+
+// ------------------------------------------------------------ settings
+const HEALTH_COLOURS = ["#009E73", "#E69F00", "#8c5a2b", "#56B4E9", "#CC79A7", "#0072B2", "#D55E00", "#999999"];
+function leafPreview() {
+  const cls = $("leafClasses").value.split(",").map(x => x.trim()).filter(Boolean);
+  $("leafPreview").replaceChildren(...cls.map((c, i) => el("span", { class: "pill" },
+    el("span", { class: "dot", style: `background:${HEALTH_COLOURS[i % 8]};margin-right:6px` }), `${i + 1} · ${c}`)));
+}
+function showRequests(open, code) {
+  $("reqOpen").checked = open;
+  $("code").value = code || "";
+  const plain = `${location.origin}/signup`, withCode = code ? `${plain}?code=${encodeURIComponent(code)}` : null;
+  const line = (t, u) => el("div", { class: "row", style: "margin-bottom:6px" }, el("span", { class: "muted small", style: "min-width:120px" }, t),
+    el("code", { class: "keybox" }, u), copyButton(() => u));
+  $("links").replaceChildren(line("Request form", plain), ...(withCode ? [line("With the code", withCode)] : []));
+  $("cmsg").textContent = open ? (code ? "Open: the code approves at once." : "Open: every request waits for you.") : "Closed: nobody can request access.";
+}
+LOADERS.settings = async () => {
+  const [s, lc] = await Promise.all([api("/api/admin/signup"), api("/api/admin/leaf-classes")]);
+  showRequests(s.open, s.code);
+  $("leafClasses").value = lc.classes.join(", "); leafPreview();
+};
+$("leafClasses").oninput = leafPreview;
+$("genBtn").onclick = () => {
+  const a = new Uint8Array(8); crypto.getRandomValues(a);
+  $("code").value = Array.from(a, b => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("");
+};
+$("codeBtn").onclick = async () => {
+  try {
+    await api("/api/admin/signup", { method: "POST", body: { open: $("reqOpen").checked, code: $("code").value } });
+    showRequests($("reqOpen").checked, $("code").value.trim()); toast("Saved");
+  } catch (err) { toast(err.message, true); }
+};
+$("leafSave").onclick = async () => {
+  try {
+    const r = await api("/api/admin/leaf-classes", { method: "POST",
+      body: { classes: $("leafClasses").value.split(",").map(x => x.trim()).filter(Boolean) } });
+    $("leafClasses").value = r.classes.join(", "); leafPreview(); toast("Leaf classes saved");
+  } catch (err) { toast(err.message, true); }
+};
+
+// ------------------------------------------------------------ start
+(async () => {
+  ME = await api("/api/me");
+  if (ME.role === "grader") { location.href = "/tasks"; return; }
+  appBar(ME, "/admin");
+  if (ME.role !== "admin") document.querySelectorAll(".admin-only").forEach(c => c.hidden = true);
+  let badges = {};
+  if (ME.role === "admin") { await getUsers(); badges.people = USERS.filter(u => u.status === "pending").length; }
+  buildSide(badges);
+  showTab();
+  // switch tab straight away (a hash change would only arrive later), so the step's part is already on screen
+  const go = (tab) => () => { if (current() !== tab) { history.replaceState(null, "", "#" + tab); showTab(); } };
+  setupTour("dashboard-" + ME.role, [
+    { before: go("overview"), title: "Welcome to the dashboard", text: ME.role === "admin" ? "Everything to run the labelling, one tab per job. Use Next, or the arrow keys." : "As a supervisor you can see everything here, and change nothing. Use Next, or the arrow keys." },
+    { el: "#ovStats", before: go("overview"), title: "The headline numbers", text: "How much work is done, how many pairs at least two graders finished (needed for agreement), what was marked, and what waits for you." },
+    { el: "#ovTodo", before: go("overview"), title: "Needs attention", text: "Requests to approve, pairs without graders, skips to look at. Each has a button that takes you there." },
+    { el: "#ovFeed", before: go("overview"), title: "Recent activity", text: "The latest actions from the change log." },
+    { el: ".side a[data-tab='people']", title: "People", text: "Access requests, accounts, roles and keys. Approve someone here; a new key is also how you reset a forgotten password." },
+    { el: ".side a[data-tab='batches']", title: "Batches", text: "Work is handed out in batches of about 30 consecutive pairs. Graders press Get next batch; here you see which batches are free, in progress or done, the agreement batches (3 graders each), and an estimate of the hours left. You can give a batch to someone or take it back." },
+    { el: ".side a[data-tab='pairs']", title: "Pairs", text: "Every image pair with each grader's status. Assign work here, open the read-only review, or remove a pair nobody can use." },
+    { el: ".side a[data-tab='agreement']", title: "Agreement", text: "Do graders find and mark the same fruit and leaves? Each number has a plain explanation. This is the dataset's Technical Validation." },
+    { el: ".side a[data-tab='tracks']", title: "Tomatoes", text: "Every tomato over time as a strip of small pictures. The tool joins all graders' marks into one ID per tomato; flags show where it was unsure or where a ripeness label goes against the tomato's own timeline. The link check at the top gives the accuracy for the paper." },
+    { el: ".side a[data-tab='timing']", title: "Timing", text: "How long labelling takes per grader; idle time is not counted." },
+    { el: ".side a[data-tab='log']", title: "Change log", text: "Every action, with before and after values. Nobody can edit or delete it." },
+    { el: ".side a[data-tab='export']", title: "Export", text: "COCO labels and CSV tables, with neutral IDs only." },
+    { el: ".side a[data-tab='settings']", title: "Settings", text: "Open or close access requests, make an invite code and copy the links to send, and set the leaf health classes." },
+    { el: ".appbar nav a[href='/guide']", title: "The guide", text: "Help for graders, supervisors and admins. Send new graders there first." },
+    { el: ".user-chip", before: go("overview"), title: "Your account", text: "Your details and password. Replay this tour with the Tour button any time." },
+  ]);
+})();
+</script>
+</body>
+</html>

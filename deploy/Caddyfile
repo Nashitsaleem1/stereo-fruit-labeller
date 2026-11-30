@@ -1,0 +1,9 @@
+# Caddy gets and renews the HTTPS certificate by itself (needs the name to point at this server and ports 80/443 open).
+# Replace the name with the one IT gives you. Copy to /etc/caddy/Caddyfile, then: sudo systemctl reload caddy
+labels.example.gtu.edu.tr {
+	encode gzip
+	request_body {
+		max_size 2MB
+	}
+	reverse_proxy 127.0.0.1:8000
+}

@@ -1,0 +1,19 @@
+# systemd service: starts the labelling tool when the server boots and restarts it if it stops.
+# Copy to /etc/systemd/system/labeltool.service, then:
+#   sudo systemctl daemon-reload && sudo systemctl enable --now labeltool
+[Unit]
+Description=Tomato stereo labelling tool
+After=network.target
+
+[Service]
+User=labeltool
+WorkingDirectory=/srv/labeltool/app
+Environment=LABELTOOL_DATA=/srv/labeltool/data
+Environment=LABELTOOL_SECURE_COOKIE=1
+Environment=LABELTOOL_BEHIND_PROXY=1
+ExecStart=/srv/labeltool/venv/bin/python serve.py --host 127.0.0.1 --port 8000
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

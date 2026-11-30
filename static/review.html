@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tomato Labels: Review</title>
+<script src="/static/theme.js"></script>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="label">
+<header>
+  <a href="/admin#pairs" class="back">&larr; <span class="hide-narrow">Dashboard</span></a>
+  <h1 id="title">Review</h1>
+  <span id="pos" class="pill"></span>
+  <span class="pill info">read only</span>
+  <span class="spacer"></span>
+  <span id="themeSlot"></span>
+  <button id="prevBtn" title="Previous pair (P)">&larr; Prev</button>
+  <button id="nextBtn" title="Next pair (N)">Next &rarr;</button>
+</header>
+<div class="work">
+  <div class="panes">
+    <div class="pane"><canvas id="cv-left"></canvas><span class="tag">Left camera</span></div>
+    <div class="pane"><canvas id="cv-right"></canvas><span class="tag">Right camera</span></div>
+  </div>
+  <aside>
+    <h2>Graders</h2>
+    <p class="muted small" style="margin-top:0">One colour per grader. Untick to hide someone.</p>
+    <div id="graders"></div>
+    <h2>Show</h2>
+    <label class="check small"><input type="checkbox" id="showFruit" checked> Fruit (ellipses)</label>
+    <label class="check small"><input type="checkbox" id="showLeaves" checked> Leaves (boxes)</label>
+    <label class="check small"><input type="checkbox" id="showIds" checked> Labels with grader and ID</label>
+    <div class="tools" style="margin-top:6px"><button id="fitBtn">Fit whole image</button></div>
+    <h2>How to read it</h2>
+    <p class="muted small">Line style shows the hidden level: solid = not hidden, long dashes = less than half,
+      short dashes = more than half. A label like <code>a003:F02 U</code> is grader a003, fruit F02, unripe.</p>
+    <p class="muted small"><kbd>+</kbd>/<kbd>−</kbd> or wheel: zoom · <kbd>F</kbd>: fit · drag: move · <kbd>N</kbd>/<kbd>P</kbd>: next/previous pair.</p>
+  </aside>
+</div>
+<script src="/static/common.js"></script>
+<script>document.getElementById("themeSlot").replaceWith(themeButton());</script>
+<script src="/static/review.js"></script>
+</body>
+</html>

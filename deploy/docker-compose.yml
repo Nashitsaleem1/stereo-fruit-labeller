@@ -1,0 +1,19 @@
+# Option B in DEPLOY.md: the tool plus Caddy for HTTPS, in containers.
+# Edit the name in Caddyfile first, then from the labeltool folder:  docker compose -f deploy/docker-compose.yml up -d
+services:
+  app:
+    build: ..
+    restart: always
+    volumes:
+      - ../data:/data
+  caddy:
+    image: caddy:2
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile.docker:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+volumes:
+  caddy_data:
