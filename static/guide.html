@@ -5,6 +5,34 @@
 <title>Tomato Labels: Guide</title>
 <script src="/static/theme.js"></script>
 <link rel="stylesheet" href="/static/style.css">
+<style>
+.topic-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 14px}
+.topic-bar > span:first-child{font-weight:600}
+/* leaf symptoms (section 8): the labelling key, class tags and example photos */
+.lk-key{border:1px solid var(--line);border-radius:10px;margin:10px 0}
+.lk-c{display:grid;grid-template-columns:34px minmax(0,1fr);padding:8px 12px;border-top:1px solid var(--line)}
+.lk-c:first-child{border-top:0}
+.lk-n{font-weight:700;font-size:18px;color:var(--accent)}
+.lk-q{font-weight:600;margin-bottom:4px}
+.lk-o{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:14px;margin:2px 0}
+.lk-o b{color:var(--muted);min-width:2.4em}
+.lt{display:inline-block;font-weight:700;font-size:13px;padding:1px 8px;border-radius:5px;color:#fff;white-space:nowrap}
+.lt-healthy{background:#2e6b34}.lt-yellow{background:#9a7400}.lt-purple{background:#6f3b86}.lt-dark{background:#7a4a1f}.lt-dead{background:#4d3b2c}.lt-insect{background:#a5322b}.lt-mech{background:#355c7d}.lt-cant{background:#6b7270}
+.lk-cards{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));margin-top:12px}
+.lk-card{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.lk-pics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:2px;background:var(--line)}
+.lk-pics figure{margin:0;background:var(--panel)}
+.lk-pics img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#111}
+.lk-pics .none{aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;color:var(--muted);font-size:13px}
+.lk-pics figcaption{font-size:12px;line-height:1.35;color:var(--muted);padding:5px 7px 7px}
+.lk-src{display:inline-block;font-weight:700;font-size:11px;color:#fff;border-radius:4px;padding:0 5px}
+.lk-src.ours{background:#2e6b34}.lk-src.ref{background:#355c7d}
+.lk-body{padding:10px 12px 12px;display:grid;gap:6px}
+.lk-body .lt{justify-self:start}
+.lk-body p,.lk-body li{font-size:14px;margin:0}
+.lk-body ul{margin:2px 0 0;padding-left:18px}
+.lk-credits li{font-size:13px;overflow-wrap:anywhere}
+</style>
 </head>
 <body>
 <header id="appbar"></header>
@@ -19,8 +47,11 @@
     <div>
       <!-- ======================================================== graders -->
       <div data-aud="grader">
+        <div class="topic-bar"><span>Guide for</span>
+          <span class="seg" id="topic"><button class="on" data-v="fruit">Tomatoes</button><button data-v="leaf">Leaves</button></span>
+          <span class="muted" id="topicNote"></span></div>
         <section class="card" id="start">
-          <h2>1. Getting started</h2>
+          <h2 data-num>Getting started</h2>
           <ol>
             <li><b>Sign in</b> with your <b>email and password</b>. If you were given a secret key instead (it starts with
               <code>tl-</code>), press <b>Sign in with your secret key instead</b>; the first time, you are asked to choose a
@@ -36,7 +67,7 @@
         </section>
 
         <section class="card" id="screen">
-          <h2>2. The screen</h2>
+          <h2 data-num>The screen</h2>
           <p>Every pair is two photos of the same plants taken at the same moment by two cameras side by side:
             <b>left camera</b> and <b>right camera</b>. The same tomato appears in both, a little shifted sideways.</p>
           <ul>
@@ -48,8 +79,8 @@
           </ul>
         </section>
 
-        <section class="card" id="fruit">
-          <h2>3. Marking a fruit</h2>
+        <section class="card" id="fruit" data-topic="fruit">
+          <h2 data-num>Marking a fruit</h2>
           <ol>
             <li>Drag on an empty part of the <b>left</b> image around the tomato: an ellipse appears.</li>
             <li>Adjust it so it follows the <b>edge of the fruit</b>: drag inside to move it, drag the white dots to resize and
@@ -79,8 +110,8 @@
             tight outline becomes a wrong size.</p>
         </section>
 
-        <section class="card" id="hidden">
-          <h2>4. Hidden fruit</h2>
+        <section class="card" id="hidden" data-topic="fruit">
+          <h2 data-num>Hidden fruit</h2>
           <p><b>Always draw the whole fruit</b>, including the part behind a leaf or another fruit, where you think its edge is.
             Then say how much of it is hidden with <kbd>H</kbd>. Never leave a fruit out because it is hidden.</p>
           <div class="figs">
@@ -94,8 +125,8 @@
           <p>A fruit can be hidden in one camera and visible in the other. Draw it in both and give the larger hidden level.</p>
         </section>
 
-        <section class="card" id="ripe">
-          <h2>5. Ripeness</h2>
+        <section class="card" id="ripe" data-topic="fruit">
+          <h2 data-num>Ripeness</h2>
           <div class="table-wrap"><table><tbody>
             <tr><td><span class="dot" style="background:#009E73"></span> <kbd>1</kbd> <b>Unripe</b></td><td>Fully green (light or dark). No orange or red.</td></tr>
             <tr><td><span class="dot" style="background:#E69F00"></span> <kbd>2</kbd> <b>Semi-ripe</b></td><td>Turning: clearly part green and part yellow, orange, pink or red.</td></tr>
@@ -105,8 +136,8 @@
             in daylight frames; at night the lamps make everything look warmer, so use <b>Colour → Auto white balance</b>.</p>
         </section>
 
-        <section class="card" id="days">
-          <h2>6. The same fruit across days</h2>
+        <section class="card" id="days" data-topic="fruit">
+          <h2 data-num>The same fruit across days</h2>
           <p>The previous pair's marks appear as <b>grey dashed outlines</b>. If the fruit is still there, <b>click the grey outline</b>
             to copy it with its ID, then adjust it to where the fruit is now. <b>Copy all from previous day</b> does this for every
             fruit at once. A new fruit gets a new ID automatically.</p>
@@ -117,16 +148,38 @@
           <p class="muted">Keeping IDs lets us follow each tomato as it grows and ripens, which is one of the main uses of the dataset.</p>
         </section>
 
-        <section class="card" id="leaves">
-          <h2>7. Leaves</h2>
+        <section class="card" id="leaves" data-topic="leaf">
+          <h2 data-num>Leaves</h2>
           <p>Press <kbd>L</kbd> (or <b>Leaves</b> in the top bar). Leaves are marked with a <b>rotated box</b>: drag to draw it, the
             white dots resize it, and the <b>round dot above it turns it</b> (with <kbd>Shift</kbd>: in 15° steps). Turn the box so it
             lies along the leaf. Mark the leaf in both images, then choose its health with <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>…;
             the choices are listed in the side panel. The fruit stay visible but faint while you work on leaves.</p>
         </section>
 
+        <section class="card" id="leaf-symptoms" data-topic="leaf">
+          <h2 data-num>Leaf symptoms: which class?</h2>
+          <div class="callout warn" style="margin-bottom:10px"><p style="margin:0"><b>Draft</b>, to be agreed with the plant
+            expert (Nida Hoca). Until then, the classes you can choose in the labelling screen may differ from this list.</p></div>
+          <p><b>Label what you see on the leaf, not what caused it.</b> A photo can show "yellow between the veins"; it cannot
+            prove magnesium deficiency. Answer the questions in order. A leaf can have more than one symptom.</p>
+          <div class="lk-key" id="lkKey"></div>
+          <p class="muted">Leaves are labelled on <b>daytime</b> pairs only. Choose <b>can't judge</b> when the leaf is too small,
+            mostly hidden, seen through the plastic sheet, or you are simply not sure: an honest "I don't know" makes the data
+            better; a guess does not.</p>
+          <h3 style="margin:16px 0 4px">The classes, with examples</h3>
+          <p class="muted"><span class="lk-src ours">Our greenhouse</span> photos are from our own cameras (candidate examples,
+            to be confirmed by the expert). <span class="lk-src ref">Reference</span> photos are sharper close-ups from
+            Wikimedia Commons; our cameras show the same thing smaller.</p>
+          <div class="lk-cards" id="lkCards"></div>
+          <h3 style="margin:16px 0 4px">Yellow is not the same as "nitrogen deficiency"</h3>
+          <div class="table-wrap"><table><thead><tr><th>Pattern</th><th>Which leaves</th><th>Possible causes</th></tr></thead>
+            <tbody id="lkLook"></tbody></table></div>
+          <details style="margin-top:12px"><summary>Reference photo credits</summary>
+            <ul class="lk-credits" id="lkCredits"></ul></details>
+        </section>
+
         <section class="card" id="colour">
-          <h2>8. Colour, and pairs you cannot use</h2>
+          <h2 data-num>Colour, and pairs you cannot use</h2>
           <p><b>Colour</b> (side panel) only changes what <i>you</i> see. It never changes the image files or your labels. Use
             <b>Auto white balance</b> for the blue early-January frames and lamp-lit nights, or <b>White card</b> and click the white
             paper on the wall in each image. The tool remembers your setting for each pair. On the next pair, <b>Copy from previous pair</b> (or <kbd>C</kbd>)
@@ -138,7 +191,7 @@
         </section>
 
         <section class="card" id="keys">
-          <h2>9. Keys</h2>
+          <h2 data-num>Keys</h2>
           <div class="table-wrap"><table class="keys-table"><tbody>
             <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></td><td>ripeness (fruit) or health (leaves)</td></tr>
             <tr><td><kbd>H</kbd></td><td>how much the fruit is hidden: none → less than half → more than half</td></tr>
@@ -159,7 +212,7 @@
         </section>
 
         <section class="card" id="check">
-          <h2>10. Before you press Done</h2>
+          <h2 data-num>Before you press Done</h2>
           <ul>
             <li>Every tomato you can see has an outline, including small, green and hidden ones.</li>
             <li>Every fruit is marked in <b>both</b> images (the list shows <b>L R</b>; a dash means a view is missing).</li>
@@ -279,21 +332,108 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const AUD = { grader: "Labelling", supervisor: "Supervising", admin: "Running the project" };
+// labelling guide: tomatoes or leaves. Sections for both stay in both; the shown ones are numbered 1, 2, 3...
+const TOPIC_NOTE = { fruit: "Marking every tomato, its ripeness and how much is hidden.",
+                     leaf: "Marking leaves and their visible symptoms (a second pass, daytime pairs only)." };
+function setTopic(t) {
+  document.querySelectorAll("#topic button").forEach(b => b.classList.toggle("on", b.dataset.v === t));
+  document.querySelectorAll('[data-aud="grader"] section[data-topic]').forEach(s => s.hidden = s.dataset.topic !== t);
+  let n = 0;
+  document.querySelectorAll('[data-aud="grader"] section').forEach(s => {
+    const h = s.querySelector("h2[data-num]");
+    if (!h) return;
+    if (!h.dataset.title) h.dataset.title = h.textContent;
+    if (!s.hidden) h.textContent = `${++n}. ${h.dataset.title}`;
+  });
+  $("topicNote").textContent = TOPIC_NOTE[t];
+  try { localStorage.setItem("lt-guide-topic", t); } catch (e) { /* not remembered */ }
+  const a = document.querySelector("#aud button.on");
+  if (a) buildToc(a.dataset.v);
+}
+document.querySelectorAll("#topic button").forEach(b => b.onclick = () => setTopic(b.dataset.v));
+function buildToc(a) {
+  const secs = [...document.querySelectorAll(`[data-aud="${a}"] section`), $("faq")].filter(s => !s.hidden);
+  $("toc").replaceChildren(el("div", { class: "grp" }, a === "grader" ? `${AUD[a]}: ${document.querySelector("#topic button.on").textContent}` : AUD[a]),
+    ...secs.map(s => el("a", { href: "#" + s.id }, s.querySelector("h2").textContent)));
+}
 function setAud(a) {
   document.querySelectorAll("#aud button").forEach(b => b.classList.toggle("on", b.dataset.v === a));
   document.querySelectorAll("[data-aud]").forEach(d => d.hidden = d.dataset.aud !== a);
-  const secs = [...document.querySelectorAll(`[data-aud="${a}"] section`), $("faq")];
-  $("toc").replaceChildren(el("div", { class: "grp" }, AUD[a]),
-    ...secs.map(s => el("a", { href: "#" + s.id }, s.querySelector("h2").textContent)));
+  buildToc(a);
   try { localStorage.setItem("lt-guide", a); } catch (e) { /* not remembered */ }
 }
 document.querySelectorAll("#aud button").forEach(b => b.onclick = () => setAud(b.dataset.v));
+// ---- section 8: leaf symptoms (same content as the leaf labelling guide draft)
+{
+  const C = { cant: ["lt-cant", "Can't judge"], healthy: ["lt-healthy", "Healthy"], mech: ["lt-mech", "Mechanical damage"],
+    insect: ["lt-insect", "Insect damage"], yellow: ["lt-yellow", "Yellowing"], purple: ["lt-purple", "Purple or reddish"],
+    dark: ["lt-dark", "Dark or dried patches"], dead: ["lt-dead", "Dead leaf"] };
+  const tag = k => `<span class="lt ${C[k][0]}">${C[k][1]}</span>`;
+  const go = n => `<b style="color:var(--accent);min-width:0">→ go to ${n}</b>`;
+  const key = [
+    ["Can you see the whole leaf clearly (daylight, sharp, not washed out, not mostly hidden)?", [["No", tag("cant")], ["Yes", go(2)]]],
+    ["Is the leaf broken, bent, torn or hanging from a snapped stem?", [["Yes", tag("mech") + " and continue to 3"], ["No", go(3)]]],
+    ["Is tissue missing (holes, chewed edges) or are there pale, see-through tunnels or blotches inside the leaf?", [["Yes", tag("insect") + " and continue to 4"], ["No", go(4)]]],
+    ["Is the whole leaf brown, dry and dead?", [["Yes", tag("dead")], ["No", go(5)]]],
+    ["Is the leaf evenly green, with no patches of another colour?", [["Yes", tag("healthy")], ["No", "mark every one that applies in 6"]]],
+    ["Which colours do you see?", [["Yellow", tag("yellow") + " (whole leaf, between veins, or edges)"], ["Purple", tag("purple")], ["Black/brown", tag("dark") + " (spots, patches or dried edges)"]]]
+  ];
+  $("lkKey").innerHTML = key.map(([q, opts], i) => `<div class="lk-c"><div class="lk-n">${i + 1}</div><div><div class="lk-q">${q}</div>` +
+    opts.map(([a, b]) => `<div class="lk-o"><b>${a}</b>${b}</div>`).join("") + `</div></div>`).join("");
+  const I = "/static/leafguide/";
+  const cards = [
+    ["healthy", [["ours", "F_nov24_healthy.jpg", "24 Nov 2026, 12:00"], ["ref", "ref_healthy.jpg", "Healthy tomato leaves"]],
+     "Evenly green leaflets, flat or gently curved, no spots, no holes.",
+     ["Light green young leaves at the top are still healthy.", "Haze can make green look pale: correct the colour first."]],
+    ["yellow", [["ours", "A_mar24_right.jpg", "24 Mar 2026, 13:00"], ["ref", "ref_yellow_mg.jpg", "Yellow between green veins (magnesium deficiency)"], ["ref", "ref_yellow_k.jpg", "Yellow, then brown edges (potassium deficiency)"]],
+     "Part of the leaf is yellow or pale while the rest is green: whole leaf, between the veins, or along the edges.",
+     ["Glare or a washed-out frame (then: can't judge).", "Natural ageing of the lowest leaves.", "Yellow flowers or fruit behind the leaf."]],
+    ["purple", [["ours", "C_nov24_topleft.jpg", "24 Nov 2026, 12:00"], ["ref", "ref_purple_maize.jpg", "Purple from phosphorus deficiency, on maize (colour only)"]],
+     "Purple, reddish or bronze colour on the leaf or its underside.",
+     ["A red tomato or the red tiles behind the leaf.", "A colour cast of the camera: compare with the wall."]],
+    ["dark", [["ours", "C2_nov24_topmid.jpg", "24 Nov 2026, 12:00"], ["ref", "ref_dark_burn.jpg", "A dry, brown burn spot on a living leaf"], ["ref", "ref_dark_septoria.jpg", "Look-alike: Septoria leaf spot (a disease)"]],
+     "Black or brown spots or patches, or dark, dried areas on an otherwise living leaf.",
+     ["A shadow: it moves in the next hour's pair, a spot does not.", "Black sooty mould on aphid honeydew: a coating, not a spot.", "A whole dead leaf: the next class."]],
+    ["dead", [["ours", "D_nov12_topleft.jpg", "12 Nov 2026, 12:00 (through the plastic sheet)"], ["none", "", "No open reference photo found"]],
+     "The whole leaf is brown or grey-green, dry, shrivelled or hanging limp.",
+     ["A leaf that is only partly dry: dark or dried patches.", "Colour shift through the plastic sheet: if unsure, can't judge."]],
+    ["insect", [["none", "", "No example found yet in our images"], ["ref", "ref_insect_miner.jpg", "Pale winding tunnels (leaf mines)"], ["ref", "ref_insect_mites.jpg", "Fine pale speckling (mites or thrips)"]],
+     "Holes, chewed edges, or pale see-through tunnels or blotches inside the leaf (Tuta absoluta makes blotch-shaped mines).",
+     ["A torn leaf from handling: mechanical damage.", "Glare spots: they move between pairs, holes do not."]],
+    ["mech", [["none", "", "No example found yet in our images"], ["none", "", "No open reference photo found"]],
+     "Leaf torn, folded, bent sharply, or hanging from a broken or kinked stem.",
+     ["A leaf that droops from heat or thirst but is not broken."]]
+  ];
+  const pic = ([kind, f, cap]) => kind === "none" ? `<figure><div class="none">${cap}</div></figure>`
+    : `<figure><img src="${I + f}" alt="${cap}" loading="lazy"><figcaption><span class="lk-src ${kind}">${kind === "ours" ? "Our greenhouse" : "Reference"}</span> ${cap}</figcaption></figure>`;
+  $("lkCards").innerHTML = cards.map(([k, pics, what, not]) => `<div class="lk-card"><div class="lk-pics">${pics.map(pic).join("")}</div>
+    <div class="lk-body">${tag(k)}<p>${what}</p><div><b style="font-size:14px">Do not confuse with</b><ul>${not.map(x => `<li>${x}</li>`).join("")}</ul></div></div></div>`).join("") +
+    `<div class="lk-card"><div class="lk-body">${tag("cant")}<p>Too small, mostly hidden, blurred, washed out, at night, seen through the plastic sheet, or you are not sure.</p></div></div>`;
+  $("lkLook").innerHTML = [
+    ["Whole leaf evenly yellow", "Older, lower leaves first", "Nitrogen deficiency; natural ageing"],
+    ["Yellow between the veins, veins green", "Older leaves", "Magnesium deficiency"],
+    ["Yellow between the veins, veins green", "Young, upper leaves", "Iron (or manganese) deficiency"],
+    ["Yellow, then brown along the edges", "Older leaves", "Potassium deficiency; scorch"],
+    ["Purple or reddish, often underneath", "Older leaves", "Phosphorus deficiency; cold"],
+    ["Bleached or brown spots soon after a spray", "Sprayed leaves", "Pesticide injury"],
+    ["Black coating on top, sticky leaves", "Below aphids", "Sooty mould on honeydew"]
+  ].map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("");
+  $("lkCredits").innerHTML = [["Septoria leaf spot symptoms on tomato leaf (Septoria lycopersici on Solanum lycopersicum leaf).jpg", "https://commons.wikimedia.org/wiki/File:Septoria_leaf_spot_symptoms_on_tomato_leaf_(Septoria_lycopersici_on_Solanum_lycopersicum_leaf).jpg", "MerielGJones", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0"], ["Solanum lycopersicum leaves with spider mite or thrips damage in Dnipro by baby-bear.org.jpg", "https://commons.wikimedia.org/wiki/File:Solanum_lycopersicum_leaves_with_spider_mite_or_thrips_damage_in_Dnipro_by_baby-bear.org.jpg", "Natalka Ukraine (baby-bear.org)", "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0"], ["TomateBlattMgMangel.jpg", "https://commons.wikimedia.org/wiki/File:TomateBlattMgMangel.jpg", "Goldlocki", "CC BY-SA 3.0", "http://creativecommons.org/licenses/by-sa/3.0/"], ["Tomate Blatt Brantfleck.jpg", "https://commons.wikimedia.org/wiki/File:Tomate_Blatt_Brantfleck.jpg", "Goldlocki", "CC BY-SA 3.0", "http://creativecommons.org/licenses/by-sa/3.0/"], ["Tomate Blatt Kalimangel.jpg", "https://commons.wikimedia.org/wiki/File:Tomate_Blatt_Kalimangel.jpg", "Goldlocki", "CC BY-SA 3.0", "http://creativecommons.org/licenses/by-sa/3.0/"], ["Tomate Blatt Minierfliegenschaden.jpg", "https://commons.wikimedia.org/wiki/File:Tomate_Blatt_Minierfliegenschaden.jpg", "Goldlocki", "CC BY-SA 3.0", "http://creativecommons.org/licenses/by-sa/3.0/"], ["Niedobór fosforu, objawy.JPG", "https://commons.wikimedia.org/wiki/File:Niedob%C3%B3r_fosforu,_objawy.JPG", "Agronom", "CC BY-SA 3.0", "https://creativecommons.org/licenses/by-sa/3.0"], ["Ruhland, Grenzstr. 3, Tomate, Blatt und Fruchtstand, Sommer, 01.jpg", "https://commons.wikimedia.org/wiki/File:Ruhland,_Grenzstr._3,_Tomate,_Blatt_und_Fruchtstand,_Sommer,_01.jpg", "Wilhelm Zimmerling PAR", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0"]]
+    .map(([t, u, a, l, lu]) => `<li><a href="${u}">${t}</a> by ${a}, <a href="${lu}">${l}</a>; resized</li>`).join("");
+}
+
 (async () => {
   const me = await whoAmI();
   appBar(me, "/guide");
   let a = null;
   try { a = localStorage.getItem("lt-guide"); } catch (e) { /* ignore */ }
+  const target = location.hash && document.querySelector(location.hash.replace(/[^#\w-]/g, ""));
+  let t = target && target.dataset.topic;
+  if (!t) { try { t = localStorage.getItem("lt-guide-topic"); } catch (e) { /* ignore */ } }
+  if (target && target.closest("[data-aud]")) a = target.closest("[data-aud]").dataset.aud;
+  setTopic(t === "leaf" ? "leaf" : "fruit");
   setAud(a || (me && me.role) || "grader");
+  if (target) target.scrollIntoView();
 })();
 </script>
 </body>
