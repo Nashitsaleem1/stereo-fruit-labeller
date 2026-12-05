@@ -329,3 +329,14 @@ body.touring { overflow: hidden; }
 .check-pair figure { margin: 0; text-align: center; }
 .check-pair img { width: 220px; height: 220px; max-width: 42vw; max-height: 42vw; border-radius: 8px; display: block; background: #000; }
 .check-pair figcaption { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+/* language switch: English | Türkçe, always in the top bar; big on the sign-in pages */
+.lang-switch { display: inline-flex; border: 2px solid var(--accent); border-radius: 999px; overflow: hidden; flex: none; }
+.lang-switch button { border: 0; border-radius: 0; background: transparent; color: var(--accent); font-weight: 700;
+  padding: 4px 12px; font-size: 13px; line-height: 1.4; cursor: pointer; }
+.lang-switch button.on { background: var(--accent); color: var(--accent-ink, #fff); }
+.lang-switch button:not(.on):hover { background: var(--accent-soft); }
+.lang-switch.big button { font-size: 16px; padding: 8px 22px; }
+.lang-pick { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  margin: -4px 0 16px; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); }
+.lang-pick > span:first-child { font-weight: 700; }

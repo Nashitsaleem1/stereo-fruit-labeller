@@ -243,6 +243,18 @@ Run it with `python serve.py` (waitress), not `python app.py`.
 - Run with a proper WSGI server (for example `waitress` or `gunicorn`) instead of `python app.py`.
 - Only import frames without people in view.
 
+## Languages: English and Türkçe
+Every page has an **English | Türkçe** switch in the top bar (and a big one on the sign-in and request pages). The
+choice is remembered per browser; a browser set to Turkish starts in Turkish. The pages are written in English and
+`static/i18n.js` swaps what is shown, also text the page adds later; `static/i18n-tr.js` is the dictionary.
+- To change or add Turkish: edit `i18n/tr_*.json` (by string id) or `i18n/tr_extra.js` (sentences with names or numbers
+  in them, values from the database, the server's messages), then run `python i18n/build.py`.
+- After changing English text on a page: `python i18n/extract.py`, translate the new ids, `python i18n/build.py`.
+  Text without a translation simply stays in English.
+- To see what is still English on a page: in the browser console, `localStorage.setItem("lt-i18n-debug", "1")`, reload,
+  then look at `I18N_MISSING`.
+- Labels, IDs, exports and the change log stay in English; only what people see changes.
+
 ## Tests
 `python -m unittest discover -s tests -v`
 

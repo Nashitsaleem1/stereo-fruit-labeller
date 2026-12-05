@@ -4,12 +4,15 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tomato Labels: Request Access</title>
 <script src="/static/theme.js"></script>
+<script src="/static/i18n-tr.js"></script>
+<script src="/static/i18n.js"></script>
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
 <header id="appbar"></header>
 <main class="auth wide">
   <div class="card">
+    <div class="lang-pick"><span>Language · Dil</span><span id="bigLang"></span></div>
     <h1>Request access</h1>
     <p class="sub">You will mark tomatoes on greenhouse images for a research dataset (Gebze Technical University and NUST).
       It takes a few minutes per image pair; <a href="/guide">see how it works</a>.</p>
@@ -83,5 +86,6 @@ $("f").addEventListener("submit", async (e) => {
   } catch (err) { $("msg").textContent = err.message; }
 });
 </script>
+<script>document.getElementById("bigLang").replaceWith(langSwitch(true));</script>
 </body>
 </html>

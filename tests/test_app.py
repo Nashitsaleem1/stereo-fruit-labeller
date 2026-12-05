@@ -672,10 +672,28 @@ class ToolTest(unittest.TestCase):
 
     def test_pages_load(self):
         c = self.client("ann1", "ann1-pass-1")
-        for p in ("/login", "/signup", "/tasks", "/label", "/admin", "/review", "/guide", "/account", "/static/label.js", "/static/style.css", "/static/theme.js"):
+        for p in ("/login", "/signup", "/tasks", "/label", "/admin", "/review", "/guide", "/account", "/static/label.js", "/static/style.css", "/static/theme.js",
+                  "/static/i18n.js", "/static/i18n-tr.js"):
             r = c.get(p)
             self.assertEqual(r.status_code, 200, p)
             self.assertEqual(r.headers.get("Cache-Control"), "no-cache", p)   # never an old copy after an update
+            if p.endswith(".html") or not p.startswith("/static"):
+                self.assertIn(b"/static/i18n.js", r.data, p)                  # every page can switch to Turkish
+
+    def test_turkish_dictionary_covers_the_pages(self):
+        """Every Turkish entry belongs to text that is still on a page, and the student screens are fully covered."""
+        import re
+        here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "i18n")
+        rows = {str(r["id"]): r for r in json.load(open(os.path.join(here, "strings.json"), encoding="utf-8"))}
+        tr = {}
+        for f in os.listdir(here):
+            if f.startswith("tr_") and f.endswith(".json"):
+                tr.update(json.load(open(os.path.join(here, f), encoding="utf-8")))
+        self.assertFalse([i for i in tr if i not in rows], "translations for text that no longer exists")
+        for f in ("login.html", "signup.html", "account.html"):
+            missing = [r["key"] for r in rows.values() if r["files"][0] == f and r["kind"] != "pat" and str(r["id"]) not in tr
+                       and re.search(r"[a-z]{3} [a-z]{3}", r["key"]) and not re.search(r"[;{}]|^(btn|callout|pill)", r["key"])]
+            self.assertEqual(missing, [], f)
 
 
 if __name__ == "__main__":

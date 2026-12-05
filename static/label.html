@@ -4,6 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tomato Labels: Pair</title>
 <script src="/static/theme.js"></script>
+<script src="/static/i18n-tr.js"></script>
+<script src="/static/i18n.js"></script>
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body class="label">
@@ -130,7 +132,7 @@
 <script src="/static/common.js"></script>
 <script>
 // header extras: theme switch, shortcuts window; the colour panel opens itself when a pair has a saved setting
-document.getElementById("themeSlot").replaceWith(themeButton());
+document.getElementById("themeSlot").replaceWith(langSwitch(), themeButton());
 document.getElementById("keysIcon").replaceWith(icon("keyboard"));
 const keysDlg = document.getElementById("keysDlg");
 document.getElementById("keysBtn").onclick = () => keysDlg.showModal();

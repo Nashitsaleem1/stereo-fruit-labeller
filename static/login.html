@@ -4,12 +4,15 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tomato Labels: Sign In</title>
 <script src="/static/theme.js"></script>
+<script src="/static/i18n-tr.js"></script>
+<script src="/static/i18n.js"></script>
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
 <header id="appbar"></header>
 <main class="auth">
   <div class="card">
+    <div class="lang-pick"><span>Language · Dil</span><span id="bigLang"></span></div>
     <div id="logo" style="margin-bottom:10px"></div>
     <h1>Sign in</h1>
     <p class="sub">Greenhouse tomato stereo dataset · labelling tool</p>
@@ -56,5 +59,6 @@ function useKey(on) {
 $("swap").addEventListener("click", (e) => { e.preventDefault(); useKey($("keyForm").hidden); });
 useKey(new URLSearchParams(location.search).has("key"));
 </script>
+<script>document.getElementById("bigLang").replaceWith(langSwitch(true));</script>
 </body>
 </html>

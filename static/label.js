@@ -399,7 +399,7 @@ function draw() {
       const guess = m.unchecked === side;          // copied from the other image, not moved or checked yet
       drawEllipse(ctx, side, e, itemColour(m, leaf), { width: sel ? 3 : 2,
         dash: guess ? [2, 5] : leaf ? [] : (OCC_DASH[m.occlusion] || []),
-        label: `${m.fruit_id} ${side}`, box: leaf });
+        label: `${m.fruit_id} ${window.tr ? tr(side) : side}`, box: leaf });
       if (sel) {
         // light box through the corner handles, then the handles
         const corners = [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([u, w]) => toScr(side, ...spot(e, u, w)));
@@ -789,6 +789,8 @@ async function save() {
   S.saving = false;
   if (S.dirty) scheduleSave();
 }
+// switching language reloads the page: save everything first
+window.ltBeforeLangSwitch = async () => { await flush(); await saveColourNow(); };
 async function flush() { clearTimeout(S.timer); while (S.saving) await new Promise(r => setTimeout(r, 50)); await save(); }
 async function go(id) {
   if (!id) return;

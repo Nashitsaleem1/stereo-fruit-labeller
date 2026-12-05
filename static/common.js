@@ -92,7 +92,7 @@ function appBar(me, active) {
   bar.className = "appbar";
   const brand = el("a", { class: "brand", href: me ? (me.role === "grader" ? "/tasks" : "/admin") : "/login" }, icon("tomato"), "Tomato Labels");
   const nav = el("nav", {}, ...navFor(me && me.role).map(([t, h]) => el("a", { href: h, class: h === active ? "active" : "" }, t)));
-  const right = [themeButton()];
+  const right = [langSwitch(), themeButton()];
   if (me) {
     right.unshift(el("a", { class: "user-chip", href: "/account", title: `My account: ${me.name || me.username} · ${me.username}` },
       el("span", { class: "avatar" }, initials(me.name || me.username)),
