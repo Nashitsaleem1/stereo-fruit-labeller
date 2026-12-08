@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tomato Labels: Access Request</title>
+<script src="/static/theme.js"></script>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  dl.req { display:grid; grid-template-columns:max-content 1fr; gap:6px 16px; margin:14px 0 18px }
+  dl.req dt { color:var(--muted, #777) } dl.req dd { margin:0; font-weight:600; overflow-wrap:anywhere }
+  .decide-row { display:flex; gap:10px; flex-wrap:wrap; align-items:center }
+</style>
+</head>
+<body>
+<main class="auth wide">
+  <div class="card">
+    <h1>Access request</h1>
+    <p id="msg" class="sub">Loading…</p>
+    <div id="body" hidden>
+      <dl class="req" id="details"></dl>
+      <div id="act" class="decide-row" hidden>
+        <label class="field" style="margin:0"><span>Role</span>
+          <select id="role"><option value="grader">Labeller</option><option value="supervisor">Supervisor (read only)</option></select></label>
+        <button id="approve" class="primary">Approve</button>
+        <button id="reject">Reject</button>
+      </div>
+      <p class="muted small" style="margin-top:14px">They get an email either way (when email is set up). To change anything later, use the <a href="/admin">admin page</a>.</p>
+    </div>
+  </div>
+</main>
+<script>
+const token = location.pathname.split("/").pop();
+const $ = (id) => document.getElementById(id);
+const say = (t, cls) => { $("msg").textContent = t; $("msg").className = cls || "sub"; };
+const STATUS = { pending: "Waiting for your decision.", active: "Already approved.", rejected: "Already rejected.",
+                 disabled: "This account is switched off." };
+async function load() {
+  const r = await fetch("/api/decide/" + encodeURIComponent(token));
+  const d = await r.json();
+  if (!r.ok) { say(d.error || "Something went wrong.", "err"); return; }
+  const rows = [["Name", d.name], ["Email", d.email], ["Institution", d.institution], ["Country", d.country],
+    ["Background", d.background], ["Experience", d.experience], ["Thanks by name", d.thanks ? "yes" : "no"],
+    ["Asked on", new Date(d.requested * 1000).toLocaleString()], ["Account id", d.username]];
+  const dl = $("details"); dl.replaceChildren();
+  for (const [k, v] of rows) { const dt = document.createElement("dt"); dt.textContent = k;
+    const dd = document.createElement("dd"); dd.textContent = v || "–"; dl.append(dt, dd); }
+  say(STATUS[d.status] || d.status, d.status === "pending" ? "sub" : "callout");
+  $("act").hidden = d.status !== "pending";
+  $("body").hidden = false;
+}
+async function decide(action) {
+  if (action === "reject" && !confirm("Reject this request? They will get an email saying it was not approved.")) return;
+  $("approve").disabled = $("reject").disabled = true;
+  const r = await fetch("/api/decide/" + encodeURIComponent(token), { method: "POST",
+    headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, role: $("role").value }) });
+  const d = await r.json();
+  if (!r.ok) { say(d.error || "Something went wrong.", "err"); $("approve").disabled = $("reject").disabled = false; return; }
+  await load();
+  const told = d.emailed ? " They have been emailed." : " No email was sent (email is not set up): tell them yourself.";
+  say((action === "approve" ? "Approved." : "Rejected.") + told, "callout");
+}
+$("approve").onclick = () => decide("approve");
+$("reject").onclick = () => decide("reject");
+load().catch(() => say("Could not reach the tool.", "err"));
+</script>
+</body>
+</html>

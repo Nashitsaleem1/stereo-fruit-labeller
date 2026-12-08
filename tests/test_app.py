@@ -325,6 +325,83 @@ class ToolTest(unittest.TestCase):
         self.assertEqual(me["role"], "grader")
         self.assertEqual(c.get("/api/me").get_json()["username"], req["username"])
 
+    def mail_env(self):
+        import mailer
+        env = dict(LABELTOOL_SMTP_HOST="test", LABELTOOL_ADMIN_EMAIL="boss@example.org",
+                   LABELTOOL_PUBLIC_URL="https://labels.example.org")
+        old = {k: os.environ.get(k) for k in env}
+        os.environ.update(env)
+        mailer.outbox.clear()
+
+        def restore():
+            for k, v in old.items():
+                os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+        self.addCleanup(restore)
+        return mailer.outbox
+
+    def test_email_link_approves_a_request(self):
+        outbox = self.mail_env()
+        a = self.client("admin", "admin-pass-1")
+        a.post("/api/admin/signup", json=dict(open=True))
+        anon = self.app.test_client()
+        anon.post("/api/signup", json=dict(self.REQ, password="tomato-garden-9"))
+        self.assertEqual(len(outbox), 1)
+        m = outbox[0]
+        self.assertEqual((m["To"], m["Reply-To"]), ("boss@example.org", "ayse@example.org"))
+        body = m.get_content()
+        self.assertIn("Ayse Volunteer", body)
+        self.assertIn("GTU", body)
+        link = next(w for w in body.split() if "/decide/" in w)
+        self.assertTrue(link.startswith("https://labels.example.org/decide/"))
+        token = link.rsplit("/", 1)[1]
+        self.assertEqual(anon.get("/decide/" + token).status_code, 200)                    # the page, no login needed
+        info = anon.get("/api/decide/" + token).get_json()
+        self.assertEqual((info["name"], info["status"]), ("Ayse Volunteer", "pending"))
+        # a changed or made-up link does nothing; a link cannot make an admin; a GET never decides
+        uid, exp, sig = token.split("-")
+        for bad in (f"{int(uid) + 1}-{exp}-{sig}", f"{uid}-{int(exp) + 1}-{sig}", f"{uid}-{exp}-{'0' * 40}", "x"):
+            self.assertEqual(anon.post("/api/decide/" + bad, json=dict(action="approve")).status_code, 404, bad)
+        self.assertEqual(anon.post("/api/decide/" + token, json=dict(action="approve", role="admin")).status_code, 400)
+        self.assertEqual(anon.post("/api/decide/" + token, data="action=approve").status_code, 415)  # no plain forms
+        self.assertEqual(anon.get("/api/decide/" + token).get_json()["status"], "pending")
+        r = anon.post("/api/decide/" + token, json=dict(action="approve", role="grader"))
+        self.assertEqual(r.get_json(), dict(ok=True, status="active", role="grader", emailed=True))
+        self.assertNotIn("key", r.get_json())                                               # no key on this page
+        self.assertEqual(anon.post("/api/decide/" + token, json=dict(action="reject")).status_code, 409)  # only once
+        self.assertEqual(len(outbox), 2)
+        self.assertEqual(outbox[1]["To"], "ayse@example.org")
+        self.assertIn("approved", outbox[1].get_content())
+        self.assertIn("onaylandı", outbox[1].get_content())                                 # Turkish too
+        self.assertIn("https://labels.example.org/login", outbox[1].get_content())
+        c = self.app.test_client()                                                          # signs in with own password
+        self.assertEqual(c.post("/api/login", json=dict(username="ayse@example.org", password="tomato-garden-9")).status_code, 200)
+
+    def test_email_link_rejects_and_expires(self):
+        outbox = self.mail_env()
+        a = self.client("admin", "admin-pass-1")
+        a.post("/api/admin/signup", json=dict(open=True))
+        anon = self.app.test_client()
+        anon.post("/api/signup", json=dict(self.REQ, password="tomato-garden-9"))
+        token = next(w for w in outbox[0].get_content().split() if "/decide/" in w).rsplit("/", 1)[1]
+        real_time = time.time
+        try:                                                                                # 15 days later: expired
+            time.time = lambda: real_time() + 15 * 86400
+            self.assertEqual(anon.post("/api/decide/" + token, json=dict(action="reject")).status_code, 404)
+        finally:
+            time.time = real_time
+        self.assertEqual(anon.post("/api/decide/" + token, json=dict(action="reject")).get_json()["status"], "rejected")
+        self.assertIn("not approved", outbox[-1].get_content())
+        self.assertEqual(outbox[-1]["Reply-To"], "boss@example.org")
+
+    def test_no_mail_without_settings(self):
+        import mailer
+        for k in ("LABELTOOL_SMTP_HOST", "LABELTOOL_SMTP_USER", "LABELTOOL_SMTP_PASSWORD"):
+            self.assertIsNone(os.environ.get(k), k)
+        self.assertFalse(mailer.configured())
+        a = self.client("admin", "admin-pass-1")
+        a.post("/api/admin/signup", json=dict(open=True))
+        self.assertEqual(self.app.test_client().post("/api/signup", json=self.REQ).get_json()["status"], "pending")
+
     def test_invite_code_approves_at_once(self):
         a = self.client("admin", "admin-pass-1")
         self.assertEqual(a.post("/api/admin/signup", json=dict(open=True, code="abc")).status_code, 400)

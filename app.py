@@ -26,6 +26,7 @@ from flask import Flask, abort, g, jsonify, redirect, request, send_file, send_f
 
 import batches as B
 import link as LK
+import mailer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RIPENESS = ["unripe", "semi-ripe", "fully-ripe"]
@@ -772,6 +773,121 @@ def create_app(db_path=None):
     def requests_open():
         return get_setting(db(), "signup_mode", "closed") != "closed"
 
+    # email: the admin gets each request with a link to approve or reject it (see mailer.py)
+    DECIDE_DAYS = 14
+
+    def link_secret():
+        s = get_setting(db(), "mail_link_secret")
+        if not s:
+            s = secrets.token_hex(32)
+            set_setting(db(), "mail_link_secret", s)
+        return s
+
+    def decide_token(uid):
+        exp = int(time.time()) + DECIDE_DAYS * 86400
+        msg = f"{uid}-{exp}"
+        return msg + "-" + hmac.new(link_secret().encode(), msg.encode(), hashlib.sha256).hexdigest()[:40]
+
+    def decide_target(token):
+        """The pending-request user a link points to, or None if the link is wrong or too old."""
+        parts = str(token).split("-")
+        if len(parts) != 3 or not parts[0].isdigit() or not parts[1].isdigit():
+            return None
+        msg = f"{parts[0]}-{parts[1]}"
+        good = hmac.new(link_secret().encode(), msg.encode(), hashlib.sha256).hexdigest()[:40]
+        if not hmac.compare_digest(good, parts[2]) or int(parts[1]) < time.time():
+            return None
+        return db().execute("SELECT * FROM users WHERE id = ?", (int(parts[0]),)).fetchone()
+
+    def mail_request_to_admin(uid):
+        u = db().execute("SELECT * FROM users WHERE id = ?", (uid,)).fetchone()
+        url = mailer.public_url()
+        mailer.send(
+            mailer.admin_email(), f"Access request: {u['name']} ({u['institution']})",
+            f"Someone asked to join the tomato labelling tool.\n\n"
+            f"  Name:        {u['name']}\n  Email:       {u['email']}\n  Institution: {u['institution']}\n"
+            f"  Country:     {u['country']}\n  Background:  {u['background']}\n  Experience:  {u['experience']}\n"
+            f"  Thanks by name: {'yes' if u['consent_ack'] else 'no'}\n\n"
+            f"Approve or reject:\n{url}/decide/{decide_token(uid)}\n\n"
+            f"The link works for {DECIDE_DAYS} days. You can also decide on the admin page: {url}/admin\n"
+            f"Reply to this email to write to {u['name']} directly.\n",
+            reply_to=u["email"])
+
+    def mail_decision_to_person(uid, approved):
+        u = db().execute("SELECT * FROM users WHERE id = ?", (uid,)).fetchone()
+        url = mailer.public_url()
+        if approved:
+            how_en = (f"Sign in at {url}/login with your email and the password you chose." if u["pw_hash"] else
+                      "The project team will send you your sign-in key.")
+            how_tr = (f"{url}/login adresinden e-postanız ve seçtiğiniz şifreyle giriş yapın." if u["pw_hash"] else
+                      "Proje ekibi size giriş anahtarınızı gönderecek.")
+            return mailer.send(u["email"], "Your access is approved / Erişiminiz onaylandı",
+                        f"Hello {u['name']},\n\nYour access to the tomato labelling tool is approved. {how_en}\n"
+                        f"Before you start, please read the guide: {url}/guide\n\n"
+                        f"Merhaba {u['name']},\n\nDomates etiketleme aracına erişiminiz onaylandı. {how_tr}\n"
+                        f"Başlamadan önce lütfen rehberi okuyun: {url}/guide\n",
+                        reply_to=mailer.admin_email())
+        else:
+            return mailer.send(u["email"], "Your access request / Erişim başvurunuz",
+                        f"Hello {u['name']},\n\nYour request for the tomato labelling tool was not approved. "
+                        f"If you think this is a mistake, reply to this email.\n\n"
+                        f"Merhaba {u['name']},\n\nDomates etiketleme aracı için başvurunuz onaylanmadı. "
+                        f"Bir hata olduğunu düşünüyorsanız bu e-postayı yanıtlayın.\n",
+                        reply_to=mailer.admin_email())
+
+    def approve_request(uid, role, by=None):
+        db().execute("UPDATE users SET status = 'active', role = ?, is_admin = ?, approved = ?, approved_by = ? "
+                     "WHERE id = ?", (role, int(role == "admin"), time.time(), by, uid))
+        key = issue_key(db(), uid)
+        log("approve", None, f"{uid} {role}" + ("" if by else " by email link"))
+        db().commit()
+        g.emailed = mail_decision_to_person(uid, True)
+        return key
+
+    def reject_request(uid, by=None):
+        db().execute("UPDATE users SET status = 'rejected' WHERE id = ?", (uid,))
+        log("reject", None, str(uid) + ("" if by else " by email link"))
+        db().commit()
+        g.emailed = mail_decision_to_person(uid, False)
+
+    @app.get("/decide/<token>")
+    def decide_page(token):
+        return send_from_directory(static, "decide.html")
+
+    @app.get("/api/decide/<token>")
+    def api_decide_get(token):
+        if limiter.blocked("decide", request.remote_addr, limit=30, window=3600):
+            return jsonify(error="too many tries; wait an hour"), 429
+        u = decide_target(token)
+        if u is None:
+            limiter.hit("decide", request.remote_addr)
+            return jsonify(error="this link is not valid or has expired; use the admin page"), 404
+        return jsonify(name=u["name"], email=u["email"], institution=u["institution"], country=u["country"],
+                       background=u["background"], experience=u["experience"], thanks=bool(u["consent_ack"]),
+                       requested=u["requested"], status=u["status"], role=u["role"], username=u["username"])
+
+    @app.post("/api/decide/<token>")
+    def api_decide_post(token):
+        if limiter.blocked("decide", request.remote_addr, limit=30, window=3600):
+            return jsonify(error="too many tries; wait an hour"), 429
+        b = json_body()
+        u = decide_target(token)
+        if u is None:
+            limiter.hit("decide", request.remote_addr)
+            return jsonify(error="this link is not valid or has expired; use the admin page"), 404
+        if u["status"] != "pending":
+            return jsonify(error=f"already decided: this request is {u['status']}"), 409
+        if b.get("action") == "approve":
+            role = b.get("role", "grader")
+            if role not in ("grader", "supervisor"):      # admins are made on the admin page, never from an email
+                return jsonify(error="role must be grader or supervisor"), 400
+            approve_request(u["id"], role)
+            return jsonify(ok=True, status="active", role=role, emailed=bool(g.emailed))
+        if b.get("action") == "reject":
+            reject_request(u["id"])
+            return jsonify(ok=True, status="rejected", emailed=bool(g.emailed))
+        return jsonify(error="action must be approve or reject"), 400
+
     @app.get("/api/signup")
     def api_signup_open():
         return jsonify(open=requests_open(), backgrounds=BACKGROUNDS, experience=EXPERIENCE)
@@ -818,6 +934,7 @@ def create_app(db_path=None):
                      (uid, "request_approved_by_code" if approved else "request", time.time(), f["institution"]))
         if not approved:
             db().commit()
+            mail_request_to_admin(uid)
             return jsonify(status="pending", code_ok=not f["code"])
         key = issue_key(db(), uid)
         db().execute("UPDATE users SET approved = ? WHERE id = ?", (time.time(), uid))
@@ -1234,21 +1351,14 @@ def create_app(db_path=None):
             return jsonify(error="role must be admin, supervisor or grader"), 400
         if u["status"] != "pending":
             return jsonify(error="this request is not pending"), 400
-        db().execute("UPDATE users SET status = 'active', role = ?, is_admin = ?, approved = ?, approved_by = ? "
-                     "WHERE id = ?", (role, int(role == "admin"), time.time(), g.user["id"], uid))
-        key = issue_key(db(), uid)
-        log("approve", None, f"{uid} {role}")
-        db().commit()
-        return jsonify(ok=True, key=key)
+        return jsonify(ok=True, key=approve_request(uid, role, by=g.user["id"]))
 
     @app.post("/api/admin/users/<int:uid>/reject")
     @login_required(admin=True)
     def admin_reject(uid):
         if target_user(uid)["status"] != "pending":
             return jsonify(error="this request is not pending"), 400
-        db().execute("UPDATE users SET status = 'rejected' WHERE id = ?", (uid,))
-        log("reject", None, str(uid))
-        db().commit()
+        reject_request(uid, by=g.user["id"])
         return jsonify(ok=True)
 
     @app.post("/api/admin/users/<int:uid>/key")

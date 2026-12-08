@@ -89,6 +89,14 @@ The rest of this file is the detailed reference.
   experience and consent. Without a code the request waits under *Access requests waiting*: choose the role and
   press **Approve** (their key appears for you to send) or **Reject**. With the invite code from the admin page
   (or the link with the code built in) they are approved at once and see their key on screen.
+- **Approve from your email** (optional): with email set up, each request that waits is emailed to the admin with
+  the person's details and a link. The link opens a page with **Approve** (as labeller or supervisor) and **Reject**;
+  it needs no sign-in, works once and for 14 days, and cannot make anyone an admin. The person then gets an email
+  (English and Turkish) saying they can sign in, or that the request was not approved. Approving on the admin page
+  sends the same email. Replying to a request email writes to the person. Set up (in a private env file on the
+  server, never in git): `LABELTOOL_SMTP_USER` and `LABELTOOL_SMTP_PASSWORD` (for Gmail an *app password*),
+  `LABELTOOL_ADMIN_EMAIL`, `LABELTOOL_PUBLIC_URL`; optional `LABELTOOL_SMTP_HOST` / `LABELTOOL_SMTP_PORT`
+  (default `smtp.gmail.com` / 587). Without them nothing is emailed and everything else works as before.
 - **Switch off** stops an account without deleting its marks. Requests can be closed on the admin page.
 - Exports and the paper use neutral IDs (`a007`); names and emails stay on the admin page only.
 
