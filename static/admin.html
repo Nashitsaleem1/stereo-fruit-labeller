@@ -305,6 +305,8 @@ $("hideKey").onclick = () => { $("keyCard").hidden = true; $("keyText").textCont
 const STATUS_TEXT = { todo: "to do", done: "done", skipped: "skipped" };
 async function getProgress() { PROGRESS = await api("/api/admin/progress"); return PROGRESS; }
 async function getUsers() { USERS = ME.role === "admin" ? await api("/api/admin/users") : []; return USERS; }
+// admins see people's names; supervisors (and exports) keep the neutral ids like a006
+const nameOf = (username) => (USERS.find(u => u.username === username) || {}).name || username;
 
 // ------------------------------------------------------------ overview
 LOADERS.overview = async () => {
@@ -342,7 +344,7 @@ LOADERS.overview = async () => {
     : [el("p", { class: "muted" }, "Nothing needs you right now.")]));
   $("ovFeed").replaceChildren(...(log.rows.length ? log.rows.map(e => el("li", {},
     el("span", { class: "t", title: e.time }, fmt.ago(e.at)),
-    el("span", {}, el("b", {}, e.user || "—"), " ", ACTION[e.kind] || e.kind, e.pair ? ` · ${e.pair}` : "", e.fruit_id ? ` · ${e.fruit_id}` : "")))
+    el("span", {}, el("b", {}, e.user ? nameOf(e.user) : "—"), " ", ACTION[e.kind] || e.kind, e.pair ? ` · ${e.pair}` : "", e.fruit_id ? ` · ${e.fruit_id}` : "")))
     : [el("li", { class: "muted" }, "No activity yet.")]));
   const per = {};
   for (const p of live) for (const a of p.annotators) {
@@ -351,7 +353,7 @@ LOADERS.overview = async () => {
   }
   const tmap = Object.fromEntries(timing.summary.map(s => [s.user, s]));
   $("ovGraders").replaceChildren(table(["Grader", "Progress", ["Done", "num"], ["Active min", "num"], ["s per pair", "num"]],
-    Object.entries(per).map(([u, g]) => el("tr", {}, el("td", {}, el("b", {}, u)),
+    Object.entries(per).map(([u, g]) => el("tr", {}, el("td", {}, el("b", {}, nameOf(u))),
       el("td", { style: "min-width:160px" }, el("div", { class: "bar" }, el("span", { class: "b-done", style: `width:${100 * g.done / g.all}%` }),
         el("span", { class: "b-skip", style: `width:${100 * g.skipped / g.all}%` }))),
       el("td", { class: "num" }, `${g.done} / ${g.all}`), el("td", { class: "num" }, fmt.v(tmap[u] && tmap[u].active_min)),
@@ -460,7 +462,7 @@ function drawPairs() {
       el("td", {}, el("b", {}, p.taken_at), p.excluded ? el("div", {}, el("span", { class: "pill removed" }, "removed from labelling")) : null),
       el("td", {}, p.annotators.length ? el("div", { class: "row" }, ...p.annotators.map(a =>
         el("span", { class: "pill " + a.status, title: a.status === "skipped" ? `skipped: ${a.reason}${a.note ? " – " + a.note : ""}` : "" },
-          `${a.username} · ${a.status === "skipped" ? "skipped: " + a.reason : STATUS_TEXT[a.status]} · ${a.fruit} fruit${a.leaves ? ", " + a.leaves + (a.leaves === 1 ? " leaf" : " leaves") : ""}`)))
+          `${nameOf(a.username)} · ${a.status === "skipped" ? "skipped: " + a.reason : STATUS_TEXT[a.status]} · ${a.fruit} fruit${a.leaves ? ", " + a.leaves + (a.leaves === 1 ? " leaf" : " leaves") : ""}`)))
         : el("span", { class: "muted" }, "nobody yet")),
       el("td", { class: "num" }, p.annotators.length ? `${d} / ${p.annotators.length}` : "—"),
       el("td", {}, el("div", { class: "row", style: "flex-wrap:nowrap" }, el("a", { class: "btn", href: "/review?pair=" + p.id }, "Review"),
@@ -488,18 +490,18 @@ function drawBatches() {
   $("bTable").replaceChildren(table(["Batch", "Pairs taken", "Kind", "Graders", ""], rows.map(b => {
     const chips = b.claims.map(c => el("span", { class: "pill " + (c.status === "done" ? "done" : c.status === "open" ? "todo" : "removed"),
       title: c.status === "released" ? `given back: ${c.released_why}` : c.status === "open" && c.last_activity ? `last work ${fmt.ago(c.last_activity)}` : "" },
-      `${c.user} · ${c.status === "open" ? `${c.done}/${c.pairs}` : c.status === "done" ? "done" : "given back"}`,
+      `${nameOf(c.user)} · ${c.status === "open" ? `${c.done}/${c.pairs}` : c.status === "done" ? "done" : "given back"}`,
       ME.role === "admin" && c.status === "open" ? el("a", { href: "#", title: "Take this batch back", style: "margin-left:6px",
         on: { click: async (e) => { e.preventDefault();
-          if (!confirm(`Take batch ${b.id} back from ${c.user}? Their finished pairs stay theirs.`)) return;
+          if (!confirm(`Take batch ${b.id} back from ${nameOf(c.user)}? Their finished pairs stay theirs.`)) return;
           try { await api(`/api/admin/batches/${b.id}/release`, { method: "POST", body: { username: c.user } }); LOADERS.batches(); }
           catch (err) { toast(err.message, true); } } } }, "✕") : null));
     const actions = [];
     if (ME.role === "admin") {
-      const who = el("select", { "aria-label": "give to" }, el("option", { value: "" }, "give to…"), ...graders.map(g => el("option", { value: g }, g)));
+      const who = el("select", { "aria-label": "give to" }, el("option", { value: "" }, "give to…"), ...graders.map(g => el("option", { value: g }, nameOf(g) === g ? g : `${nameOf(g)} (${g})`)));
       who.onchange = async () => {
         if (!who.value) return;
-        try { await api(`/api/admin/batches/${b.id}/give`, { method: "POST", body: { username: who.value } }); toast(`Batch ${b.id} given to ${who.value}`); LOADERS.batches(); }
+        try { await api(`/api/admin/batches/${b.id}/give`, { method: "POST", body: { username: who.value } }); toast(`Batch ${b.id} given to ${nameOf(who.value)}`); LOADERS.batches(); }
         catch (err) { toast(err.message, true); }
       };
       const kind = el("select", { "aria-label": "kind" }, ...["normal", "agreement", "training"].map(k => el("option", k === b.kind ? { value: k, selected: true } : { value: k }, k)));
