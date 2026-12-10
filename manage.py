@@ -10,6 +10,7 @@ r"""Command-line admin for the labelling tool.
     python manage.py new-key USERNAME                           (prints a new key; the old one stops working)
     python manage.py backup [--keep 30]                         (safe copy of the database into data/backups/)
     python manage.py link [--unfinished] [--max-gap-hours 12]   (global tomato IDs across batches and people)
+    python manage.py web-images                                 (makes the lighter screen copies in data/web/ now)
 
 import-pairs reads a CSV with columns left_path, right_path, left_time (as written by the data paper's
 scripts/pick_label_days.py) and copies both images into the data folder, so the server never reads the archive.
@@ -146,6 +147,7 @@ def main():
     lk = sub.add_parser("link")
     lk.add_argument("--unfinished", action="store_true", help="also use pairs not marked done yet")
     lk.add_argument("--max-gap-hours", type=float, help="longest time a tomato may be unseen (default 12)")
+    sub.add_parser("web-images")
     a = ap.parse_args()
 
     con = A.connect()
@@ -194,6 +196,20 @@ def main():
               f"{s['size_flags']} size")
         for u in s["per_user"]:
             print(f"  {u['user']}: {u['outlines']} outlines, {u['ripeness_flags']} ripeness disagree with the track")
+    elif a.cmd == "web-images":
+        img_dir = os.path.join(A.data_dir(), "images")
+        names = sorted({r[s] for r in con.execute("SELECT left_file, right_file FROM pairs") for s in (0, 1)
+                        if r[s] and not os.path.isabs(r[s])})
+        made = failed = 0
+        for i, name in enumerate(names, 1):
+            if A.web_copy(img_dir, name):
+                made += 1
+            else:
+                failed += 1
+            if i % 250 == 0:
+                print(f"  {i}/{len(names)}", flush=True)
+        print(f"{made} screen copies ready in {os.path.join(A.data_dir(), 'web')}; "
+              f"{failed} served as the original (missing, broken or already small)")
     elif a.cmd == "backup":
         print("wrote", backup(con, os.path.join(A.data_dir(), "backups"), a.keep))
     elif a.cmd == "export":

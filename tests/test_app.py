@@ -93,6 +93,40 @@ class ToolTest(unittest.TestCase):
         self.assertEqual(c.put(f"/api/pairs/{self.pairs[0]}/marks", json=dict(marks=[])).status_code, 404)
         self.assertEqual(self.client("ann1", "ann1-pass-1").get(f"/img/{self.pairs[0]}/left").status_code, 200)
 
+    def test_light_screen_copies_and_prefetch(self):
+        """The page gets a lighter copy of each image (same pixel size, fewer bytes); ?full=1 gives the original,
+        which is never changed; each pair lists the next ones so the page can load their images early."""
+        import io
+        import random
+        con = A.connect(self.db)
+        name = con.execute("SELECT left_file FROM pairs WHERE id = ?", (self.pairs[0],)).fetchone()[0]
+        con.close()
+        img_dir = os.path.join(self.tmp, "images")
+        rnd = random.Random(1)                                   # a detailed photo-like image, saved at high quality
+        noisy = Image.new("RGB", (640, 480))
+        noisy.putdata([(rnd.randrange(256), rnd.randrange(256), rnd.randrange(256)) for _ in range(640 * 480)])
+        noisy.save(os.path.join(img_dir, name), quality=97)
+        before = open(os.path.join(img_dir, name), "rb").read()
+        self.assign_all()
+        c = self.client("ann1", "ann1-pass-1")
+        light = c.get(f"/img/{self.pairs[0]}/left")
+        full = c.get(f"/img/{self.pairs[0]}/left?full=1")
+        self.assertEqual((light.status_code, full.status_code), (200, 200))
+        self.assertEqual(full.data, before)                                                   # the original
+        self.assertLess(len(light.data), 0.8 * len(full.data))                                # lighter
+        self.assertEqual(Image.open(io.BytesIO(light.data)).size, (640, 480))                 # same pixels
+        self.assertTrue(os.path.isfile(os.path.join(self.tmp, "web", name)))                  # made once, kept
+        self.assertEqual(open(os.path.join(img_dir, name), "rb").read(), before)              # original untouched
+        light.close(); full.close()
+        self.assertEqual(c.get(f"/api/pairs/{self.pairs[0]}").get_json()["ahead"], self.pairs[1:3])
+        self.assertEqual(c.get(f"/api/pairs/{self.pairs[2]}").get_json()["ahead"], [])
+        # a broken image still falls back to the original file (so the error shows, nothing crashes)
+        open(os.path.join(img_dir, name), "wb").write(b"not a jpeg")
+        os.utime(os.path.join(img_dir, name), (time.time() + 5, time.time() + 5))             # newer than the copy
+        r = c.get(f"/img/{self.pairs[0]}/left")
+        self.assertEqual((r.status_code, r.data), (200, b"not a jpeg"))
+        r.close()
+
     def test_save_and_reload(self):
         self.assign_all()
         c = self.client("ann1", "ann1-pass-1")

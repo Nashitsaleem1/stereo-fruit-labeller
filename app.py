@@ -215,6 +215,35 @@ def add_member(con, name, email, role="grader", status="active", **info):
 
 EMAIL_OK = __import__("re").compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
+PREFETCH_PAIRS = 2    # the label page loads the next pairs' images in the background while one is worked on
+WEB_QUALITY = 80      # JPEG quality of the screen copies; at 2x zoom it looks the same as the original
+
+
+def web_copy(img_dir, name):
+    """Path of the lighter screen copy of an image in img_dir (made once, kept in <data>/web/), or None if it
+    cannot be made. Same width and height as the original, so every mark stays in the same pixel place."""
+    src = os.path.join(img_dir, name)
+    dst = os.path.join(os.path.dirname(os.path.abspath(img_dir)), "web", name)
+    try:
+        if os.path.isfile(dst) and os.path.getmtime(dst) >= os.path.getmtime(src):
+            return dst
+        from PIL import Image
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        tmp = f"{dst}.{os.getpid()}.{secrets.token_hex(4)}.tmp"
+        with Image.open(src) as im:
+            im.convert("RGB").save(tmp, "JPEG", quality=WEB_QUALITY, optimize=True, progressive=True)
+        if os.path.getsize(tmp) >= os.path.getsize(src):        # already small: keep the original
+            os.remove(tmp)
+            return None
+        os.replace(tmp, dst)
+        return dst
+    except Exception:          # a broken or missing file: fall back to the original (or its 404)
+        try:
+            os.remove(tmp)
+        except Exception:
+            pass
+        return None
+
 
 def hash_password(password, salt=None):
     salt = salt or secrets.token_hex(16)
@@ -1048,6 +1077,7 @@ def create_app(db_path=None):
                        reason=p["reason"], note=p["note"], skip_reasons=list(SKIP_REASONS.items()),  # keeps order
                        prev_id=seq[idx - 1]["id"] if idx > 0 else None,
                        next_id=seq[idx + 1]["id"] if idx + 1 < len(seq) else None,
+                       ahead=[q["id"] for q in seq[idx + 1:idx + 1 + PREFETCH_PAIRS]],   # images the page loads early
                        position=idx + 1, total=len(seq), marks=marks_for(uid, pid), previous=previous,
                        prev_colour=prev_colour, last_colour=last_colour,
                        known_ids=known, ripeness=RIPENESS, leaves=leaves_for(uid, pid), known_leaf_ids=known_leaves,
@@ -1254,8 +1284,15 @@ def create_app(db_path=None):
         if p is None:
             abort(404)
         f = p[f"{side}_file"]
-        resp = send_file(f) if os.path.isabs(f) else send_from_directory(app.config["IMG_DIR"], f)
-        resp.headers["Cache-Control"] = "private, max-age=86400"
+        if os.path.isabs(f):
+            resp = send_file(f)
+        elif request.args.get("full") == "1":
+            resp = send_from_directory(app.config["IMG_DIR"], f)
+        else:
+            # a lighter copy for the screen (same size in pixels, about 40% of the bytes); originals stay untouched
+            web = web_copy(app.config["IMG_DIR"], f)
+            resp = send_file(web) if web else send_from_directory(app.config["IMG_DIR"], f)
+        resp.headers["Cache-Control"] = "private, max-age=604800"
         return resp
 
     @functools.lru_cache(maxsize=4)

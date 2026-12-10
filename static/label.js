@@ -792,6 +792,14 @@ async function save() {
 // switching language reloads the page: save everything first
 window.ltBeforeLangSwitch = async () => { await flush(); await saveColourNow(); };
 async function flush() { clearTimeout(S.timer); while (S.saving) await new Promise(r => setTimeout(r, 50)); await save(); }
+// once this pair's images are in, fetch the next pairs' images one after another (never all at once, so they do
+// not slow down the pair being worked on); the browser keeps them, so "Done & next" opens without waiting
+const PREFETCHED = [];
+async function prefetchAhead(ids) {
+  for (const id of ids || []) for (const side of SIDES) {
+    await new Promise((done) => { const im = new Image(); im.onload = im.onerror = done; im.src = `/img/${id}/${side}`; PREFETCHED.push(im); });
+  }
+}
 async function go(id) {
   if (!id) return;
   await flush(); await saveColourNow(); await sendActive(); ACTIVE.pending = 0; keepView();
@@ -950,9 +958,10 @@ document.getElementById("colorReset").onclick = () => {
   colourUI();
   colourCopyUI();
   if (p.colour) { const box = document.getElementById("wbMode").closest("details"); if (box) box.open = true; }
+  let loaded = 0;
   for (const side of SIDES) {
     const im = new Image();
-    im.onload = () => { rebuildColour(side); draw(); };
+    im.onload = () => { rebuildColour(side); draw(); if (++loaded === SIDES.length) prefetchAhead(p.ahead); };
     im.src = `/img/${p.id}/${side}`;
     S.img[side] = im;
   }
