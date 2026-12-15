@@ -2,7 +2,12 @@
 # Replace the name with the one IT gives you. Copy to /etc/caddy/Caddyfile, then: sudo systemctl reload caddy
 labels.example.gtu.edu.tr {
 	encode gzip
-	request_body {
+	@demo path /api/demo/run
+	@rest not path /api/demo/run
+	request_body @demo {
+		max_size 46MB
+	}
+	request_body @rest {
 		max_size 2MB
 	}
 	reverse_proxy 127.0.0.1:8000

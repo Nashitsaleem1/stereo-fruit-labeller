@@ -216,6 +216,25 @@ from the other image that the annotator never moved or confirmed; leave these ou
 After a linking run (below) each fruit annotation also has `track_id` (the global tomato ID), `link_confidence`
 (0-1; empty for a track's first sighting), `link_flags` and `ripeness_track`.
 
+## Demo page (`/demo`)
+
+Signed-in users can run the paper's sizing pipeline on an example pair, or on their own left photo, right photo and
+calibration file (`.npz` or `.json`). The page shows each step, the size and mass of every tomato, and the yield.
+
+The page is off until the private data folder holds the pipeline (nothing of this is in git):
+
+```
+data/demo/pipeline/    tomato_measure_auto.py, stereo_measure.py, best.pt   (the paper's files, unchanged)
+data/demo/examples/    examples.json and one folder per example: left.jpg, right.jpg, calibration.npz, thumb.jpg
+```
+
+- The pipeline needs its own packages: torch, ultralytics, opencv and matplotlib. `LABELTOOL_DEMO_PYTHON` can name a
+  separate Python that has them.
+- Each run is a separate process, one at a time. With the CPU-only torch
+  it takes about 35 s and 650 MB of memory on a server with 1 CPU and 1 GB (plus 1 GB of swap). The normal torch needs more.
+- Uploaded files are deleted when the run ends, results after an hour. Only the person who started a run can see it.
+- Behind Caddy, allow uploads of 45 MB on `/api/demo/run` (see `deploy/Caddyfile`).
+
 ## Linking: one ID per tomato (no manual linking)
 Graders keep IDs only inside their batch. `python manage.py link` (or `POST /api/admin/link`, admin only;
 `GET` shows the last run) joins all finished pairs into tomatoes `T0001`, `T0002`, ... and stores them in the `links`

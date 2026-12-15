@@ -127,6 +127,67 @@ class ToolTest(unittest.TestCase):
         self.assertEqual((r.status_code, r.data), (200, b"not a jpeg"))
         r.close()
 
+    def demo_files(self):
+        import io
+        def img(size=(64, 48)):
+            b = io.BytesIO(); Image.new("RGB", size, (90, 120, 60)).save(b, "JPEG"); b.seek(0)
+            return b
+        return dict(left=(img(), "a.jpg"), right=(img(), "b.jpg"), calibration=(io.BytesIO(b"{}"), "c.json"))
+
+    def test_demo_is_off_without_the_pipeline(self):
+        c = self.client("ann1", "ann1-pass-1")
+        self.assertFalse(c.get("/api/me").get_json()["demo"])
+        self.assertEqual(c.post("/api/demo/run", data=dict(example="x"), headers={"X-Demo": "1"}).status_code, 503)
+
+    def test_demo_run(self):
+        """Uploads are checked, a run belongs to one person, and the uploaded files are gone afterwards."""
+        import demo as D
+        root = os.path.join(self.tmp, "demo")
+        os.makedirs(os.path.join(root, "pipeline"))
+        for n in ("tomato_measure_auto.py", "stereo_measure.py", "best.pt"):
+            open(os.path.join(root, "pipeline", n), "w").close()
+        fake = os.path.join(self.tmp, "fake"); os.makedirs(fake)     # stands in for demo_run.py (no model needed)
+        with open(os.path.join(fake, "demo_run.py"), "w") as f:
+            f.write("import sys, os, json\nj = sys.argv[2]\n"
+                    "assert os.path.exists(j + '/left.jpg') and os.path.exists(j + '/calibration.json')\n"
+                    "assert not any(k.startswith('LABELTOOL_SMTP') for k in os.environ)\n"
+                    "json.dump({'found': 3}, open(j + '/result.json', 'w'))\n"
+                    "[open(j + '/' + s + '_rect.jpg', 'w').write('x') for s in ('left', 'right')]\n")
+        old, D.HERE = D.HERE, fake
+        os.environ["LABELTOOL_SMTP_PASSWORD"] = "secret"
+        try:
+            h = {"X-Demo": "1"}
+            self.assertEqual(self.app.test_client().post("/api/demo/run", data=self.demo_files(), headers=h).status_code, 401)
+            c = self.client("ann1", "ann1-pass-1")
+            self.assertTrue(c.get("/api/me").get_json()["demo"])
+            self.assertEqual(c.post("/api/demo/run", data=self.demo_files()).status_code, 415)        # from another site
+            for k, bad in (("left", None), ("right", (open(__file__, "rb"), "x.jpg")), ("calibration", (open(__file__, "rb"), "x.exe"))):
+                f = self.demo_files(); f.pop(k)
+                if bad:
+                    f[k] = bad
+                self.assertEqual(c.post("/api/demo/run", data=f, headers=h).status_code, 400, k)
+            self.assertEqual(c.post("/api/demo/run", data=dict(example="../x"), headers=h).status_code, 404)
+            r = c.post("/api/demo/run", data=self.demo_files(), headers=h)
+            self.assertEqual(r.status_code, 200, r.get_json())
+            job = r.get_json()["job"]
+            for _ in range(100):
+                j = c.get(f"/api/demo/jobs/{job}").get_json()
+                if j["state"] in ("done", "failed"):
+                    break
+                time.sleep(0.1)
+            self.assertEqual((j["state"], j.get("result")), ("done", {"found": 3}))
+            self.assertEqual(sorted(os.listdir(os.path.join(root, "jobs", job))), ["left_rect.jpg", "result.json", "right_rect.jpg"])
+            other = self.client("ann2", "ann2-pass-1")
+            self.assertEqual(other.get(f"/api/demo/jobs/{job}").status_code, 404)
+            self.assertEqual(other.get(f"/api/demo/jobs/{job}/left.jpg").status_code, 404)
+            self.assertEqual(c.get("/api/demo/examples/..%2fpipeline/best.pt").status_code, 404)
+            # large bodies stay refused everywhere else
+            self.assertEqual(c.post("/api/account/password", data=b"x" * (2 * 1024 * 1024),
+                                    content_type="application/json").status_code in (400, 413, 415), True)
+        finally:
+            D.HERE = old
+            del os.environ["LABELTOOL_SMTP_PASSWORD"]
+
     def test_save_and_reload(self):
         self.assign_all()
         c = self.client("ann1", "ann1-pass-1")

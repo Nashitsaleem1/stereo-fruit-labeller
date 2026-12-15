@@ -25,6 +25,7 @@ import time
 from flask import Flask, abort, g, jsonify, redirect, request, send_file, send_from_directory
 
 import batches as B
+import demo
 import link as LK
 import mailer
 
@@ -748,8 +749,10 @@ def create_app(db_path=None):
     def index():
         return redirect("/tasks" if current_user() else "/login")
 
-    for page in ("login", "signup", "tasks", "label", "admin", "review", "guide", "account"):
+    for page in ("login", "signup", "tasks", "label", "admin", "review", "guide", "account", "demo"):
         app.add_url_rule(f"/{page}", page, functools.partial(send_from_directory, static, f"{page}.html"))
+
+    demo.register(app, login_required, limiter, os.path.join(os.path.dirname(app.config["DB_PATH"]), "demo"))
 
     @app.get("/static/<path:name>")
     def static_file(name):
@@ -987,7 +990,7 @@ def create_app(db_path=None):
         u = g.user
         return jsonify(username=u["username"], name=u["name"], role=u["role"], is_admin=u["role"] == "admin",
                        email=u["email"], institution=u["institution"], has_password=bool(u["pw_hash"]),
-                       signed_in_with=u["session_via"] or "password")
+                       signed_in_with=u["session_via"] or "password", demo=app.extensions["demo"].ready())
 
     @app.post("/api/account/password")
     @login_required()

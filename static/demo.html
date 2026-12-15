@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tomato Labels: Demo</title>
+<script src="/static/theme.js"></script>
+<script src="/static/i18n-tr.js"></script>
+<script src="/static/i18n.js"></script>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.pick{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
+.pick.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.pick > button{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:0;border:0;border-radius:0;background:none;text-align:left;white-space:normal;flex:1}
+.pick > button:hover{background:var(--panel-2)}
+.pick img,.pick .own{width:100%;aspect-ratio:4/3;object-fit:cover;display:flex;align-items:center;justify-content:center;background:var(--panel-2);color:var(--muted)}
+.pick .own svg{width:44px;height:44px}
+.pick .txt{padding:10px 12px}
+.pick .txt b{display:block;margin-bottom:2px}
+.pick .txt span{font-size:13px;color:var(--muted)}
+.pick .files{padding:0 12px 10px;font-size:12px;color:var(--muted)}
+.drops{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-top:14px}
+.drop{position:relative;border:2px dashed var(--line);border-radius:10px;padding:14px;min-height:104px;display:flex;flex-direction:column;gap:2px;cursor:pointer}
+.drop:hover,.drop.over,.drop:focus-within{border-color:var(--accent)}
+.drop.has{border-style:solid;border-color:var(--ok)}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.drop .name{font-size:13px;overflow-wrap:anywhere}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.steps li{display:flex;gap:10px;align-items:center;color:var(--muted)}
+.steps li::before{content:"";width:12px;height:12px;border-radius:50%;border:2px solid var(--line);flex:none}
+.steps li.done{color:var(--ink)} .steps li.done::before{background:var(--ok);border-color:var(--ok)}
+.steps li.now{color:var(--ink);font-weight:600} .steps li.now::before{border-color:var(--accent);border-top-color:transparent;animation:turn .9s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.steps li.now::before{animation:none}}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.views{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.views.one{grid-template-columns:1fr}
+.views figure{margin:0;min-width:0}
+.views canvas{width:100%;display:block;border-radius:8px;background:#111}
+.views figcaption{font-size:12px;color:var(--muted);margin-top:3px}
+@media (max-width:700px){.views{grid-template-columns:1fr}}
+tbody tr.sel td{background:var(--accent-soft)}
+tbody tr{cursor:pointer}
+.sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+pre.sample{background:var(--panel-2);border-radius:8px;padding:10px;overflow:auto;font-size:12px;margin:8px 0}
+</style>
+</head>
+<body>
+<header id="appbar"></header>
+<main class="page">
+  <div class="page-head"><div><h1>Demo: tomato size and yield from two photos</h1>
+    <p>Runs the pipeline of our paper on one stereo pair: ripeness, depth, diameter and mass of each tomato.</p></div></div>
+
+  <div class="card" id="pickCard">
+    <div class="card-head"><h2>1. Choose the photos</h2></div>
+    <div class="picks" id="picks"></div>
+    <div id="ownBox" hidden>
+      <div class="drops" id="drops"></div>
+      <p class="muted small" style="margin-top:10px">The two photos must be taken at the same moment, at the full size the calibration was made for, with the tomatoes about 0.5 to 1.5 m from the cameras. Your files are deleted from the server as soon as the run ends.</p>
+      <details class="small"><summary>What must the calibration file contain?</summary>
+        <p>The result of an OpenCV stereo calibration, as .npz or .json. K1 and D1 belong to the left camera, K2 and D2 to the right one. T is in metres.</p>
+        <pre class="sample">{
+  "K1": [[fx, 0, cx], [0, fy, cy], [0, 0, 1]],   "D1": [k1, k2, p1, p2, k3],
+  "K2": [[fx, 0, cx], [0, fy, cy], [0, 0, 1]],   "D2": [k1, k2, p1, p2, k3],
+  "R":  [[...], [...], [...]],                   "T":  [-0.156, 0.0, 0.0],
+  "image_size": [2592, 1944]
+}</pre></details>
+    </div>
+    <div class="row" style="margin-top:16px"><button class="primary" id="run" style="padding:10px 18px;font-size:15px" disabled>Run the pipeline</button>
+      <span class="muted small" id="runHint"></span></div>
+  </div>
+
+  <div class="card" id="progCard" hidden aria-live="polite">
+    <div class="card-head"><h2 id="progTitle">Running</h2><span class="spacer"></span><span class="muted small" id="progTime"></span></div>
+    <ol class="steps" id="steps"></ol>
+  </div>
+  <div class="callout warn" id="fail" role="alert" hidden></div>
+
+  <div id="out" hidden>
+    <div class="stats" id="stats"></div>
+    <div id="notes"></div>
+    <div class="card">
+      <div class="card-head"><h2>2. See each step</h2><span class="spacer"></span><button id="whole" hidden>Show the whole photo</button></div>
+      <div class="tabs" id="tabs"></div>
+      <p class="muted" id="tabText" style="margin:10px 0 0"></p>
+      <div class="views" id="views">
+        <figure><canvas id="cL"></canvas><figcaption>Left camera</figcaption></figure>
+        <figure id="figR"><canvas id="cR"></canvas><figcaption>Right camera</figcaption></figure>
+      </div>
+      <div class="legend"><span><i style="background:var(--unripe)"></i><span>unripe</span></span><span><i style="background:var(--semi)"></i><span>semi-ripe</span></span><span><i style="background:var(--ripe)"></i><span>fully ripe</span></span></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>3. Every tomato</h2><span class="spacer"></span><span class="muted small">Press a row to zoom in on that tomato.</span></div>
+      <div class="table-wrap"><table><thead><tr><th>No.</th><th>Ripeness</th><th class="num">Distance (m)</th><th class="num">Diameter (mm)</th><th class="num">Mass (g)</th><th>Counted in the yield?</th></tr></thead><tbody id="rows"></tbody></table></div>
+      <p class="muted small" style="margin-top:10px">In the paper, the diameter was off by 2.3 mm on average for 15 tomatoes checked with a caliper, and the mass by 9.1 % for 8 tomatoes checked on a scale. The mass formula comes from 12 tomatoes of one greenhouse, 33 to 60 mm wide, so for other varieties or sizes the mass is only a rough estimate.</p>
+    </div>
+  </div>
+</main>
+<script src="/static/common.js"></script>
+<script src="/static/demo.js"></script>
+</body>
+</html>
