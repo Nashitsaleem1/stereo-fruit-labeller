@@ -91,7 +91,7 @@ function appBar(me, active) {
   if (!bar) return;
   bar.className = "appbar";
   const brand = el("a", { class: "brand", href: me ? (me.role === "grader" ? "/tasks" : "/admin") : "/login" }, icon("tomato"), "Tomato Labels");
-  const nav = el("nav", {}, ...navFor(me && me.role).concat(me && me.demo ? [["Demo", "/demo"]] : []).map(([t, h]) => el("a", { href: h, class: h === active ? "active" : "" }, t)));
+  const nav = el("nav", {}, ...navFor(me && me.role).concat(!me || me.demo ? [["Demo", "/demo"]] : []).map(([t, h]) => el("a", { href: h, class: h === active ? "active" : "" }, t)));
   const right = [langSwitch(), themeButton()];
   if (me) {
     right.unshift(el("a", { class: "user-chip", href: "/account", title: `My account: ${me.name || me.username} · ${me.username}` },

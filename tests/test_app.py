@@ -157,7 +157,6 @@ class ToolTest(unittest.TestCase):
         os.environ["LABELTOOL_SMTP_PASSWORD"] = "secret"
         try:
             h = {"X-Demo": "1"}
-            self.assertEqual(self.app.test_client().post("/api/demo/run", data=self.demo_files(), headers=h).status_code, 401)
             c = self.client("ann1", "ann1-pass-1")
             self.assertTrue(c.get("/api/me").get_json()["demo"])
             self.assertEqual(c.post("/api/demo/run", data=self.demo_files()).status_code, 415)        # from another site
@@ -181,6 +180,18 @@ class ToolTest(unittest.TestCase):
             self.assertEqual(other.get(f"/api/demo/jobs/{job}").status_code, 404)
             self.assertEqual(other.get(f"/api/demo/jobs/{job}/left.jpg").status_code, 404)
             self.assertEqual(c.get("/api/demo/examples/..%2fpipeline/best.pt").status_code, 404)
+            # no account needed: a visitor sees their own run, another visitor does not
+            v = self.app.test_client()
+            self.assertEqual((v.get("/demo").status_code, v.get("/api/demo").status_code), (200, 200))
+            r = v.post("/api/demo/run", data=self.demo_files(), headers=h)
+            self.assertEqual(r.status_code, 200, r.get_json())
+            job = r.get_json()["job"]
+            self.assertEqual(v.get(f"/api/demo/jobs/{job}").status_code, 200)
+            self.assertEqual(self.app.test_client().get(f"/api/demo/jobs/{job}").status_code, 404)
+            self.assertEqual(c.get(f"/api/demo/jobs/{job}").status_code, 404)
+            self.assertEqual(v.get("/api/me").status_code, 401)         # the rest of the tool stays closed
+            while v.get(f"/api/demo/jobs/{job}").get_json()["state"] not in ("done", "failed"):
+                time.sleep(0.1)
             # large bodies stay refused everywhere else
             self.assertEqual(c.post("/api/account/password", data=b"x" * (2 * 1024 * 1024),
                                     content_type="application/json").status_code in (400, 413, 415), True)

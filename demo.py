@@ -2,6 +2,8 @@
 
 Switched on only if <data>/demo/pipeline/ holds the paper's tool (tomato_measure_auto.py, stereo_measure.py, best.pt);
 those files, the example photos and the results live in the private data folder, never in git.
+The page is open to everyone, without an account. A visitor without an account gets a random cookie when they start a
+run, and only that browser can see the result. Runs are limited per address, and nothing here touches the labels.
 Each run is its own process (demo_run.py), one at a time, so it cannot slow down or crash the labelling.
 Uploaded files are deleted as soon as the run ends; results after KEEP_S, or when the server restarts.
 Environment: LABELTOOL_DEMO_PYTHON = the Python that has torch, ultralytics and opencv (default: this one).
@@ -16,7 +18,7 @@ import sys
 import threading
 import time
 
-from flask import Request, abort, g, jsonify, request, send_from_directory
+from flask import Request, abort, jsonify, request, send_from_directory
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -25,6 +27,8 @@ MAX_PIXELS = 25_000_000
 TIMEOUT_S = 300
 KEEP_S = 3600
 MAX_WAITING = 5
+MAX_PER_ADDRESS = 3             # runs waiting or going at once; a university often shares one address
+COOKIE = "lt_demo"
 IMAGE_EXT = {"JPEG": ".jpg", "PNG": ".png"}
 
 
@@ -63,17 +67,17 @@ class Jobs:
                 if d not in known:
                     shutil.rmtree(os.path.join(self.folder, d), ignore_errors=True)
 
-    def reserve(self, uid):
+    def reserve(self, uid, address):
         """A new job for this person, or None plus the reason."""
         self.clean()
         with self.lock:
             active = [v for v in self.jobs.values() if not v["ended"]]
             if any(v["user"] == uid for v in active):
                 return None, "your last run is still going; wait until it ends"
-            if len(active) >= MAX_WAITING:
+            if len(active) >= MAX_WAITING or sum(v["address"] == address for v in active) >= MAX_PER_ADDRESS:
                 return None, "the demo is busy; try again in a few minutes"
             jid = secrets.token_hex(12)
-            self.jobs[jid] = dict(user=uid, made=time.time(), started=None, ended=None, error=None, example=None)
+            self.jobs[jid] = dict(user=uid, address=address, made=time.time(), started=None, ended=None, error=None, example=None)
             path = os.path.join(self.folder, jid)
             os.makedirs(path)
         return jid, path
@@ -130,14 +134,22 @@ class Jobs:
         return {}
 
 
-def register(app, login_required, limiter, root):
+def register(app, current_user, limiter, root, secure):
     app.request_class = DemoRequest
     jobs = Jobs(root)
     app.extensions["demo"] = jobs
 
+    def who():
+        """Whose runs these are: the signed-in user, or this browser's demo cookie. None = neither yet."""
+        u = current_user()
+        if u:
+            return f"user {u['id']}"
+        c = request.cookies.get(COOKIE, "")
+        return f"visitor {c}" if re.fullmatch(r"[0-9a-f]{32}", c) else None
+
     def mine(jid):
         j = jobs.jobs.get(jid)
-        if j is None or j["user"] != g.user["id"]:
+        if j is None or j["user"] != who():
             abort(404)
         return j
 
@@ -148,12 +160,10 @@ def register(app, login_required, limiter, root):
         return e, os.path.join(root, "examples", eid)
 
     @app.get("/api/demo")
-    @login_required()
     def demo_info():
         return jsonify(ready=jobs.ready(), examples=jobs.examples() if jobs.ready() else [])
 
     @app.get("/api/demo/examples/<eid>/<name>")
-    @login_required()
     def demo_example_file(eid, name):
         _, folder = example(eid)
         if name not in ("left.jpg", "right.jpg", "calibration.npz", "thumb.jpg"):
@@ -161,16 +171,19 @@ def register(app, login_required, limiter, root):
         return send_from_directory(folder, name, as_attachment=name != "thumb.jpg", download_name=f"{eid}_{name}")
 
     @app.post("/api/demo/run")
-    @login_required()
     def demo_run():
         # a page of another site cannot send this header, so it cannot start runs in someone's name
         if request.headers.get("X-Demo") != "1":
             abort(415)
         if not jobs.ready():
             return jsonify(error="the demo is not set up on this server"), 503
-        if limiter.blocked("demo", g.user["id"], limit=30, window=3600):
+        if limiter.blocked("demo", request.remote_addr, limit=40, window=3600):
             return jsonify(error="that is many runs in one hour; try again later"), 429
-        jid, path = jobs.reserve(g.user["id"])
+        me, new = who(), None
+        if me is None:
+            new = secrets.token_hex(16)
+            me = f"visitor {new}"
+        jid, path = jobs.reserve(me, request.remote_addr)
         if jid is None:
             return jsonify(error=path), 429
         try:
@@ -188,9 +201,12 @@ def register(app, login_required, limiter, root):
         except BaseException:
             jobs.drop(jid)
             raise
-        limiter.hit("demo", g.user["id"])
+        limiter.hit("demo", request.remote_addr)
         jobs.start(jid)
-        return jsonify(job=jid)
+        resp = jsonify(job=jid)
+        if new:
+            resp.set_cookie(COOKIE, new, httponly=True, samesite="Lax", secure=secure, max_age=24 * 3600)
+        return resp
 
     def save_upload(path):
         for side in ("left", "right"):
@@ -218,7 +234,6 @@ def register(app, login_required, limiter, root):
         return None
 
     @app.get("/api/demo/jobs/<jid>")
-    @login_required()
     def demo_job(jid):
         j = mine(jid)
         if j["ended"]:
@@ -233,7 +248,6 @@ def register(app, login_required, limiter, root):
         return jsonify(state="running", progress=jobs.progress(jid), seconds=round(time.time() - j["started"], 1))
 
     @app.get("/api/demo/jobs/<jid>/<side>.jpg")
-    @login_required()
     def demo_job_image(jid, side):
         j = mine(jid)
         if side not in ("left", "right") or not j["ended"]:

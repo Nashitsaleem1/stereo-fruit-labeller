@@ -79,7 +79,6 @@ async function run() {
   let r, d;
   try {
     r = await fetch("/api/demo/run", { method: "POST", body: form, headers: { "X-Demo": "1" } });
-    if (r.status === 401) { location.href = "/login"; return; }
     d = await r.json().catch(() => ({}));
   } catch (e) { return fail("The server could not be reached. Check your internet connection."); }
   if (!r.ok) return fail(r.status === 413 ? "The files are too large (45 MB together at most)." : d.error || "The run could not start.");
@@ -249,7 +248,7 @@ $("cL").onclick = (ev) => {                                  // click a tomato i
 };
 window.addEventListener("resize", () => paint());
 (async () => {
-  const me = await api("/api/me"); appBar(me, "/demo");
+  appBar(await whoAmI(), "/demo");          // open to everyone, signed in or not
   const d = await api("/api/demo");
   if (!d.ready) { $("pickCard").replaceChildren(el("p", { class: "muted" }, "The demo is not set up on this server.")); return; }
   drawPicks(d.examples); refresh();

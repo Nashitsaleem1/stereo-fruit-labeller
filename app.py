@@ -752,7 +752,7 @@ def create_app(db_path=None):
     for page in ("login", "signup", "tasks", "label", "admin", "review", "guide", "account", "demo"):
         app.add_url_rule(f"/{page}", page, functools.partial(send_from_directory, static, f"{page}.html"))
 
-    demo.register(app, login_required, limiter, os.path.join(os.path.dirname(app.config["DB_PATH"]), "demo"))
+    demo.register(app, current_user, limiter, os.path.join(os.path.dirname(app.config["DB_PATH"]), "demo"), secure)
 
     @app.get("/static/<path:name>")
     def static_file(name):

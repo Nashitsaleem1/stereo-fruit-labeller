@@ -218,7 +218,7 @@ After a linking run (below) each fruit annotation also has `track_id` (the globa
 
 ## Demo page (`/demo`)
 
-Signed-in users can run the paper's sizing pipeline on an example pair, or on their own left photo, right photo and
+Anyone can open this page, without an account, and run the paper's sizing pipeline on an example pair, or on their own left photo, right photo and
 calibration file (`.npz` or `.json`). The page shows each step, the size and mass of every tomato, and the yield.
 
 The page is off until the private data folder holds the pipeline (nothing of this is in git):
@@ -232,7 +232,8 @@ data/demo/examples/    examples.json and one folder per example: left.jpg, right
   separate Python that has them.
 - Each run is a separate process, one at a time. With the CPU-only torch
   it takes about 35 s and 650 MB of memory on a server with 1 CPU and 1 GB (plus 1 GB of swap). The normal torch needs more.
-- Uploaded files are deleted when the run ends, results after an hour. Only the person who started a run can see it.
+- Uploaded files are deleted when the run ends, results after an hour. Only the browser or user that started a run can see it.
+- Runs are limited to 40 an hour per address, and 5 at most can wait.
 - Behind Caddy, allow uploads of 45 MB on `/api/demo/run` (see `deploy/Caddyfile`).
 
 ## Linking: one ID per tomato (no manual linking)
