@@ -134,6 +134,17 @@ class ToolTest(unittest.TestCase):
             return b
         return dict(left=(img(), "a.jpg"), right=(img(), "b.jpg"), calibration=(io.BytesIO(b"{}"), "c.json"))
 
+    def test_server_keeps_the_proxys_headers(self):
+        """Behind a proxy, each visitor must keep their own address (limits are per address)."""
+        import serve
+        from unittest import mock
+        for env, clear in (("1", False), ("0", True)):
+            with mock.patch.dict(os.environ, LABELTOOL_BEHIND_PROXY=env), mock.patch.dict("sys.modules", waitress=mock.MagicMock()), \
+                    mock.patch("sys.argv", ["serve.py"]), mock.patch.object(serve.A, "create_app"):
+                serve.main()
+                w = sys.modules["waitress"].serve
+            self.assertEqual(w.call_args.kwargs["clear_untrusted_proxy_headers"], clear)
+
     def test_demo_is_off_without_the_pipeline(self):
         c = self.client("ann1", "ann1-pass-1")
         self.assertFalse(c.get("/api/me").get_json()["demo"])
