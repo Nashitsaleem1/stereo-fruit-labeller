@@ -65,11 +65,6 @@ const EXTRA = {
     "table tennis ball": "masa tenisi topu",
     "Every counted tomato, drawn to scale. Press one to see how it was measured.": "Sayılan her domates, ölçekli çizilmiştir. Nasıl ölçüldüğünü görmek için birine basın.",
     "All the numbers, and why some tomatoes were not counted": "Tüm sayılar ve bazı domateslerin neden sayılmadığı",
-    "How close does it get?": "Sonuçlar ne kadar doğru?",
-    "average error in diameter, for 15 tomatoes checked with a caliper": "kumpasla ölçülen 15 domateste ortalama çap hatası",
-    "average error in mass, for 8 tomatoes checked on a scale": "terazide tartılan 8 domateste ortalama kütle hatası",
-    "the sizes behind the mass formula: 12 tomatoes from one greenhouse. For other varieties or sizes, the mass is only a rough estimate.": "kütle formülünün dayandığı boyutlar: tek bir seradan 12 domates. Başka çeşitler veya boyutlar için kütle yalnızca kaba bir tahmindir.",
-    "It can only measure what both cameras see. Tomatoes hidden behind leaves are missed, so a plant can carry more than the number shown here. Sometimes the outline also takes in a piece of stem or pole, and that tomato comes out too large. Zoom in on each one to check.": "Yalnızca iki kameranın da gördüğü ölçülebilir. Yaprakların arkasındaki domatesler kaçar; bu yüzden bitkide burada gösterilenden daha fazlası olabilir. Bazen sınırın içine sap veya direk parçası da girer ve o domates olduğundan büyük çıkar. Denetlemek için her birine yakınlaşın.",
     // the demo page
     "Tomato Labels: Demo": "Domates Etiketleri: Demo",
     "Demo": "Demo",
