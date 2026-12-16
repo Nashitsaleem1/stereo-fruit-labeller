@@ -40,6 +40,31 @@ function toy() {
     fruit(x, y, 11) + photo(12, jump / 2 * k, 1) + photo(132, -jump / 2 * k, 2);
 }
 $("toyZ").oninput = toy; toy();
+
+// ---------------------------------------------------------------- two eyes: the finger, and the same plant from both cameras
+const E = { right: false, near: true, play: !CALM };
+$("finger").innerHTML = '<rect width="440" height="280" fill="var(--panel-2)"/>' +
+  '<rect x="90" y="28" width="260" height="150" rx="6" fill="var(--info-soft)" stroke="var(--line)" stroke-width="6"/><circle cx="292" cy="68" r="15" fill="var(--semi)"/>' +
+  '<path d="M93 175V142q50-42 100-12t154-14v59z" fill="var(--unripe)" opacity=".55"/><path d="M220 31V175M93 103H347" stroke="var(--line)" stroke-width="5"/>' +
+  '<g class="mv" id="fMove"><g class="mv" id="fSize"><path d="M-27 190V-62a27 27 0 0 1 54 0V190z" fill="#d99a6c"/><path d="M-16-50a16 18 0 0 1 32 0v14a16 12 0 0 1-32 0z" fill="#f3cdb0"/><path d="M-18 22q18 8 36 0M-18 32q18 8 36 0" stroke="#b4774b" stroke-width="2.5" fill="none" stroke-linecap="round"/></g></g>' +
+  ['eyeL', 'eyeR'].map((id, i) => `<g transform="translate(${22 + i * 40} 24)"><path d="M-17 0q17-17 34 0q-17 17-34 0z" fill="var(--panel)" stroke="var(--ink)" stroke-width="2.5"/><g id="${id}"><circle r="6.5" fill="var(--ink)"/></g><path id="${id}x" d="M-17 0q17 17 34 0" stroke="var(--ink)" stroke-width="2.5" fill="var(--panel-2)"/></g>`).join("");
+function eyes() {
+  const s = E.near ? 1 : .55, jump = (E.near ? 74 : 20) * (E.right ? -1 : 1);       // the left eye sees the finger further right
+  $("fMove").style.transform = `translate(${220 + jump}px,${E.near ? 178 : 206}px)`; $("fSize").style.transform = `scale(${s})`;
+  for (const [id, open] of [["eyeL", !E.right], ["eyeR", E.right]]) { $(id).style.display = open ? "" : "none"; $(id + "x").style.display = open ? "none" : ""; }
+  $("flip").classList.toggle("right", E.right); $("flipSide").textContent = E.right ? "Right camera" : "Left camera";
+  $("flipBtn").textContent = CALM ? "Show the other photo" : E.play ? "Pause" : "Play";
+}
+const swap = () => { E.right = !E.right; eyes(); };
+$("eye").onclick = () => { E.play = false; swap(); };
+$("flipBtn").onclick = () => { if (CALM) return swap(); E.play = !E.play; eyes(); };
+$("reach").onclick = (ev) => {
+  const b = ev.target.closest("button"); if (!b) return;
+  E.near = b.dataset.near === "1"; eyes();
+  for (const x of $("reach").children) { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); }
+};
+setInterval(() => { if (E.play && !document.hidden && scrollY < $("pickCard").offsetTop) swap(); }, 1200);
+eyes();
 $("guess").oninput = () => { S.guess = Number($("guess").value); $("guessOut").textContent = S.guess + " g"; };
 
 // ---------------------------------------------------------------- choosing
@@ -108,7 +133,7 @@ async function run() {
   if (S.blob) URL.revokeObjectURL(S.blob);
   S.blob = S.pick === "own" ? URL.createObjectURL(S.files.left) : null;
   $("guessImg").src = S.blob || `/api/demo/examples/${S.pick}/thumb.jpg`;
-  $("progCard").scrollIntoView({ block: "nearest", behavior: "smooth" });
+  $("progCard").scrollIntoView({ block: innerWidth <= 600 ? "start" : "nearest", behavior: CALM ? "auto" : "smooth" });
   let r, d;
   try {
     r = await fetch("/api/demo/run", { method: "POST", body: form, headers: { "X-Demo": "1" } });
@@ -200,8 +225,7 @@ function showResult() {
     return el("tr", { "data-id": f.id, tabindex: "0", on: { click: pick, keydown: (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(); } } } },
       el("td", {}, String(f.id)),
       el("td", {}, el("span", { class: "sw", style: `background:${RIPE_COLOR[f.class]}` }), el("span", {}, CLASS_TEXT[f.class] || f.class)),
-      el("td", { class: "num" }, num(f.depth_m, 2)), el("td", { class: "num" }, num(f.diameter_mm, 1)),
-      el("td", { class: "num" }, num(f.mass_g, 0)),
+      ...[[f.depth_m, 2, "m"], [f.diameter_mm, 1, "mm"], [f.mass_g, 0, "g"]].map(([v, d, unit]) => el("td", { class: "num", "data-u": v ? unit : null }, num(v, d))),
       el("td", {}, el("span", { class: "pill " + c }, text), f.counted && f.outside_fit ? el("span", { class: "muted small", style: "margin-left:6px" }, "mass is a rough estimate") : null));
   }));
   S.hero = leadFruit(); S.view = null; S.mix = 0; S.playing = !CALM;
@@ -213,6 +237,7 @@ function follow(f, step) { S.hero = f; go(step); glideTo("storyCard"); }
 const zoomed = () => S.step >= 2 && S.step <= 4;
 function go(step) {
   S.step = step;
+  if (innerWidth <= 600 && $("views").getBoundingClientRect().top < 40) glideTo("storyCard");   // on a phone, keep the photo in view
   const f = S.hero, R = S.res, [, title, text] = STEPS[step], truth = S.ex && S.ex.truth, paper = S.ex && S.ex.paper;
   const rows = [], row = (k, v, res) => rows.push(el("div", { class: res ? "res" : "" }, el("dt", {}, k), el("dd", { "data-no-i18n": true }, v)));
   let sums = [], extra = null;
@@ -320,6 +345,7 @@ function trace(g, pts, part) {                                // the first part 
 function paint() {
   if (!S.res || !S.view || $("out").hidden) return;
   const R = S.res, H = S.hero, t = S.t, step = S.step, { g, u } = canvas("left");
+  const small = $("cL").clientWidth < 480;                    // on a phone: smaller labels, and none on the unsure boxes
   const top = (f) => Math.max(19 * u, f.box[1]), boxOf = (f) => [f.box[0], f.box[1], f.box[2] - f.box[0], f.box[3] - f.box[1]];
   const some = (l) => l.sort((a, b) => a.box[0] - b.box[0]).slice(0, Math.ceil(l.length * t));        // from left to right
   if (step === 0) {
@@ -333,14 +359,14 @@ function paint() {
     for (const f of some(R.fruit.slice())) {
       const c = RIPE_COLOR[f.class];
       g.globalAlpha = f.det_conf < .25 ? .6 : 1; g.lineWidth = 2 * u; g.strokeStyle = c; g.strokeRect(...boxOf(f));
-      if (R.fruit.length < 30) label(g, u, f.box[0], top(f), `${Math.round(f.det_conf * 100)} %`, c, 11);
+      if (R.fruit.length < 30 && (!small || f.det_conf >= .6)) label(g, u, f.box[0], top(f), `${Math.round(f.det_conf * 100)} %`, c, small ? 9 : 11);
       g.globalAlpha = 1;
     }
   } else if (step === 5) {
     for (const f of some(R.fruit.filter((x) => x.counted))) {
       const c = RIPE_COLOR[f.class];
       if (f.contour) { trace(g, f.contour, 1); g.globalAlpha = .45; g.fillStyle = c; g.fill(); g.globalAlpha = 1; g.strokeStyle = "#fff"; g.lineWidth = 1.5 * u; g.stroke(); }
-      label(g, u, f.box[0], top(f), `${num(f.mass_g, 0)} g`, c);
+      label(g, u, f.box[0], top(f), `${num(f.mass_g, 0)} g`, c, small ? 9 : 12);
     }
   } else if (step === 3) {                                    // the same points in both photos
     const Q = canvas("right"), c = RIPE_COLOR[H.class], both = [[g, u, 0], [Q.g, Q.u, 1]];
@@ -375,6 +401,14 @@ $("cL").onclick = (ev) => {                                   // press a tomato 
   const f = S.res.fruit.find(({ contour, box: [x0, y0, x1, y1] }) => contour && x >= x0 && x <= x1 && y >= y0 && y <= y1);
   if (f) { S.hero = f; go(2); }
 };
+let touch = null;                                             // swipe the photo: next or previous step
+$("views").addEventListener("touchstart", (ev) => { const t = ev.touches; touch = t.length === 1 ? [t[0].clientX, t[0].clientY] : null; }, { passive: true });
+$("views").addEventListener("touchend", (ev) => {
+  if (!touch || !S.res) return;
+  const dx = ev.changedTouches[0].clientX - touch[0], dy = ev.changedTouches[0].clientY - touch[1], to = S.step + (dx < 0 ? 1 : -1);
+  touch = null;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > 2 * Math.abs(dy) && to >= 0 && to < STEPS.length) go(to);
+}, { passive: true });
 window.addEventListener("resize", () => paint());
 (async () => {
   appBar(await whoAmI(), "/demo");          // open to everyone, signed in or not

@@ -178,6 +178,12 @@ def register(app, current_user, limiter, root, secure):
             abort(404)
         return send_from_directory(folder, name, as_attachment=name != "thumb.jpg", download_name=f"{eid}_{name}")
 
+    @app.get("/api/demo/pictures/<name>")
+    def demo_picture(name):
+        if name not in ("pair_left.jpg", "pair_right.jpg", "camera.jpg", "board.jpg"):
+            abort(404)
+        return send_from_directory(os.path.join(root, "pictures"), name)
+
     @app.post("/api/demo/run")
     def demo_run():
         # a page of another site cannot send this header, so it cannot start runs in someone's name

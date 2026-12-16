@@ -203,6 +203,8 @@ class ToolTest(unittest.TestCase):
             self.assertEqual(v.get("/api/me").status_code, 401)         # the rest of the tool stays closed
             while v.get(f"/api/demo/jobs/{job}").get_json()["state"] not in ("done", "failed"):
                 time.sleep(0.1)
+            self.assertEqual(v.get("/api/demo/pictures/../pipeline/best.pt").status_code, 404)
+            self.assertEqual(v.get("/api/demo/pictures/best.pt").status_code, 404)
             page = v.get("/demo").get_data(as_text=True)                # link previews: full addresses
             self.assertIn('content="http://localhost/api/demo/examples/t12/thumb.jpg"', page)
             self.assertNotIn("%ORIGIN%", page)

@@ -226,6 +226,7 @@ The page is off until the private data folder holds the pipeline (nothing of thi
 ```
 data/demo/pipeline/    tomato_measure_auto.py, stereo_measure.py, best.pt   (the paper's files, unchanged)
 data/demo/examples/    examples.json and one folder per example: left.jpg, right.jpg, calibration.npz, thumb.jpg
+data/demo/pictures/    pair_left.jpg, pair_right.jpg, camera.jpg, board.jpg          (for the explanation at the top)
 ```
 
 - The pipeline needs its own packages: torch, ultralytics, opencv and matplotlib. `LABELTOOL_DEMO_PYTHON` can name a

@@ -21,7 +21,25 @@ html{scroll-padding-top:calc(var(--bar-h) + 12px)}
 .hero p.lead{font-size:16px;color:var(--muted);margin:0 0 18px;max-width:46ch}
 .hero .card{margin:0}
 .big{padding:11px 20px;font-size:15px}
-#toy{width:100%;display:block;max-height:270px}
+.pair{margin:0}
+.flip{position:relative;border-radius:14px;overflow:hidden;background:#111;aspect-ratio:4/3}
+.flip img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.flip .over{opacity:0;transition:opacity .22s}
+.flip.right .over{opacity:1}
+.pair figcaption{display:flex;justify-content:space-between;align-items:center;margin-top:8px;color:var(--muted)}
+#idea{margin:44px 0 48px}
+.big2{font-size:clamp(22px,3vw,30px);letter-spacing:-.015em;margin:0 0 8px;text-wrap:balance}
+.idea{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;align-items:center;padding:26px 0;border-bottom:1px solid var(--line)}
+.idea:nth-of-type(even) .pic{order:2}
+.idea h3{font-size:21px;letter-spacing:-.01em;margin:0 0 8px}
+.idea p{font-size:16px;line-height:1.6;margin:0 0 12px;max-width:54ch}
+.idea div+p{margin-top:16px}
+.pic{border-radius:14px;overflow:hidden;background:var(--panel);border:1px solid var(--line)}
+.pic img,.pic svg{display:block;width:100%;height:auto}
+.pic.two{display:grid;grid-template-columns:1fr 1fr;align-items:center}
+.pic.two img{height:100%;object-fit:cover}
+#toy{padding:14px}
+#finger .mv{transition:transform .22s}
 .toyread{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--muted)}
 .toyread b{display:block;font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums}
 .toyread div:last-child{text-align:right}
@@ -94,8 +112,52 @@ pre.sample{background:var(--panel-2);border-radius:8px;padding:10px;overflow:aut
 .sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 tbody tr{cursor:pointer}
 tbody tr.sel td{background:var(--accent-soft)}
-@media (max-width:860px){.hero,.wait,.story{grid-template-columns:minmax(0,1fr)}.hero{margin-top:4px;gap:18px}}
-@media (max-width:600px){.rail button span{display:none}.rail{margin-bottom:12px}.say h3{font-size:20px}}
+@media (prefers-reduced-motion:reduce){.flip .over,#finger .mv{transition:none}}
+@media (max-width:860px){.hero,.wait,.story,.idea{grid-template-columns:minmax(0,1fr)}.hero{margin-top:4px;gap:18px}.idea{gap:16px;padding:22px 0}.idea:nth-of-type(even) .pic{order:0}#idea{margin:30px 0 34px}}
+@media (max-width:600px){
+  main .card{padding:14px}
+  main input[type=range]{height:44px}
+  .pic.two{grid-template-columns:minmax(0,1fr)}
+  .pic.two img{aspect-ratio:16/9}
+  .big{width:100%;justify-content:center;min-height:48px}
+  #eye,#flipBtn,#reach button{min-height:44px}
+  /* choosing: one row per example, so Run is within reach */
+  .picks{gap:10px}
+  .pick > button{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:stretch}
+  .pick img,.pick .own{height:100%;min-height:92px;aspect-ratio:auto}
+  .pick .own svg{width:32px;height:32px}
+  .pick .files{padding:0 12px;border-top:1px solid var(--line)}
+  .pick .files a{display:inline-block;padding:12px 4px}
+  .drop{min-height:72px}
+  /* running: only the step it is at, and the guess right below */
+  .wait{gap:12px}
+  .steps li:not(.now){display:none}
+  .fact{margin-top:6px;min-height:4.6em}
+  /* the story: photo from edge to edge, big buttons that stay at the bottom of the screen */
+  .rail{gap:4px;margin:-8px 0 4px}
+  .rail button{padding:14px 0}
+  .rail button span{display:none}
+  .story{gap:12px}
+  .views{margin:0 -14px;gap:2px}
+  .views canvas{border-radius:0}
+  .views figcaption{padding:0 14px}
+  .say h3{font-size:20px}
+  .go{position:sticky;bottom:0;margin:0 -14px -14px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line);border-radius:0 0 var(--radius) var(--radius)}
+  .go button{flex:1;justify-content:center;min-height:46px;font-size:15px}
+  .tray{gap:8px;justify-content:space-between}
+  details > summary{padding:12px 0}
+  /* the table: each tomato on two lines, nothing hidden at the side */
+  .table-wrap thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .table-wrap table,.table-wrap tbody{display:block}
+  .table-wrap tbody tr{display:grid;grid-template-columns:24px minmax(0,1.5fr) 1fr 1.1fr .8fr;align-items:baseline;gap:4px 6px;padding:10px;border-bottom:1px solid var(--line)}
+  .table-wrap tbody tr:last-child{border-bottom:0}
+  .table-wrap tbody tr.sel{background:var(--accent-soft)}
+  .table-wrap tbody td{display:block;padding:0;border:0;background:none}
+  .table-wrap tbody td[data-u]::after{content:" " attr(data-u);color:var(--muted)}
+  .table-wrap tbody td:last-child{grid-column:2/-1}
+  .table-wrap .pill{white-space:normal}
+}
+.views{touch-action:pan-y pinch-zoom}
 </style>
 </head>
 <body>
@@ -104,16 +166,64 @@ tbody tr.sel td{background:var(--accent-soft)}
   <section class="hero">
     <div>
       <h1>Can two photos weigh a tomato?</h1>
-      <p class="lead">Your two eyes judge distance because each sees the world from a slightly different place. Two cameras can do the same. Know the distance, and you know the size. Know the size, and you can estimate the mass.</p>
-      <a class="btn primary big" href="#pickCard">Try it on real photos</a>
+      <p class="lead">Yes, roughly. Two small cameras look at the same plant from two places. From the difference between their photos, a computer works out how far away each tomato is, how big it is, and about how much it weighs.</p>
+      <div class="row"><a class="btn primary big" href="#pickCard">Try it on real photos</a><a class="btn big" href="#idea">New to this? Start here</a></div>
     </div>
-    <div class="card">
-      <div class="card-head"><h2>Move the tomato</h2></div>
-      <svg id="toy" viewBox="0 0 440 250" role="img" aria-label="Two cameras looking at a tomato, and the photo each one takes"></svg>
-      <input type="range" id="toyZ" min="50" max="150" value="65" aria-label="Distance to the tomato">
+    <figure class="pair">
+      <div class="flip" id="flip"><img src="/api/demo/pictures/pair_left.jpg" width="1000" height="750" alt="A tomato plant, seen by the left camera"><img src="/api/demo/pictures/pair_right.jpg" width="1000" height="750" alt="The same plant, seen by the right camera" class="over"></div>
+      <figcaption><span id="flipSide">Left camera</span><button type="button" id="flipBtn">Pause</button></figcaption>
+    </figure>
+  </section>
+
+  <section id="idea">
+    <h2 class="big2">The idea, in four small steps</h2>
+    <div class="idea">
+      <div class="pic"><svg id="finger" viewBox="0 0 440 280" role="img" aria-label="A finger in front of a window, seen with one eye at a time"></svg></div>
+      <div>
+        <h3>Try it with your finger</h3>
+        <p>Hold one finger up close to your nose. Close one eye, then the other. Your finger jumps from side to side, but the wall behind it hardly moves.</p>
+        <p>Now stretch your arm out and do it again. The finger jumps much less. <b>Close things jump a lot, far things jump a little.</b></p>
+        <div class="row"><span class="seg" id="reach"><button type="button" data-near="1" class="on">Near your nose</button><button type="button" data-near="0">Arm stretched out</button></span>
+          <button type="button" id="eye">Switch eye</button></div>
+      </div>
+    </div>
+    <div class="idea">
+      <div class="pic two"><img src="/api/demo/pictures/camera.jpg" width="850" height="638" loading="lazy" alt="One of the two cameras, a narrow circuit board on a USB cable, beside its box">
+        <svg viewBox="0 0 300 225" role="img" aria-label="The setup from above: two cameras side by side, facing the plants, with a dark sheet behind them">
+          <rect x="20" y="16" width="260" height="7" rx="2" fill="var(--ink)"/>
+          <path d="M122 186L52 24H192ZM178 186L108 24H248Z" fill="var(--accent)" opacity=".16"/>
+          <g fill="var(--unripe)"><circle cx="78" cy="62" r="14"/><circle cx="116" cy="56" r="17"/><circle cx="156" cy="62" r="18"/><circle cx="196" cy="56" r="16"/><circle cx="228" cy="64" r="12"/></g>
+          <g fill="var(--ripe)"><circle cx="122" cy="72" r="6"/><circle cx="164" cy="76" r="7"/><circle cx="196" cy="70" r="5"/></g>
+          <g fill="var(--ink)"><rect x="108" y="186" width="28" height="17" rx="3"/><rect x="164" y="186" width="28" height="17" rx="3"/></g>
+          <path d="M122 211H178M122 207v8M178 207v8" stroke="var(--ink)" stroke-width="1.5"/>
+          <path d="M268 78V186M264 78h8M264 186h8" stroke="var(--muted)" stroke-width="1.5"/>
+          <g font-size="12" font-weight="600" fill="var(--ink)" data-no-i18n><text x="184" y="215">16 cm</text><text x="262" y="136" text-anchor="end" fill="var(--muted)">0.6–1.1 m</text></g>
+        </svg></div>
+      <div>
+        <h3>Swap your eyes for two cameras</h3>
+        <p>We did the same with two small USB cameras. They sit side by side, about 16 cm apart, and look at the tomato plants in our greenhouse. A dark sheet hangs behind the plants.</p>
+        <p>The photo shows one of the cameras beside its box. The drawing shows the setup from above.</p>
+      </div>
+    </div>
+    <div class="idea">
+      <div class="pic"><img src="/api/demo/pictures/board.jpg" width="960" height="720" loading="lazy" alt="A hand holding a black and white board with printed squares in front of the tomato plants"></div>
+      <div>
+        <h3>Teach the cameras with a board</h3>
+        <p>Every lens bends the picture a little, and two cameras never point in exactly the same direction. So first we show both cameras this board, about 30 times, from different sides.</p>
+        <p>Each square is exactly 28 mm wide. The computer knows what the board should look like, so it can work out how to correct the photos. The result is saved in a small file: the <b>calibration file</b>.</p>
+      </div>
+    </div>
+    <div class="idea">
+      <div class="pic"><svg id="toy" viewBox="0 0 440 250" role="img" aria-label="Two cameras looking at a tomato, and the photo each one takes"></svg></div>
+      <div>
+        <h3>Turn the jump into a distance</h3>
+        <p>Now it works like your finger. The closer a tomato is, the more it jumps between photo 1 and photo 2. Move the slider and watch.</p>
+        <input type="range" id="toyZ" min="50" max="150" value="65" aria-label="Distance to the tomato">
       <div class="toyread"><div><span>Distance</span><b id="toyDist" data-no-i18n></b></div><div><span>Jump between the photos</span><b id="toyShift" data-no-i18n></b></div></div>
-      <p class="muted small" style="margin:8px 0 0">The closer the tomato, the more it jumps between the two photos. The pipeline measures distance from that jump.</p>
+        <p>Once the distance is known, the size follows: something that looks small but is far away must be big. And a bigger tomato weighs more.</p>
+      </div>
     </div>
+    <p class="row" style="margin-top:22px"><a class="btn primary big" href="#pickCard">Now try it on real photos</a></p>
   </section>
 
   <div class="card" id="pickCard">
