@@ -749,7 +749,7 @@ def create_app(db_path=None):
     def index():
         return redirect("/tasks" if current_user() else "/login")
 
-    for page in ("login", "signup", "tasks", "label", "admin", "review", "guide", "account", "demo"):
+    for page in ("login", "signup", "tasks", "label", "admin", "review", "guide", "account"):
         app.add_url_rule(f"/{page}", page, functools.partial(send_from_directory, static, f"{page}.html"))
 
     demo.register(app, current_user, limiter, os.path.join(os.path.dirname(app.config["DB_PATH"]), "demo"), secure)

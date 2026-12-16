@@ -19,6 +19,7 @@ import threading
 import time
 
 from flask import Request, abort, jsonify, request, send_from_directory
+from markupsafe import escape
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -29,6 +30,7 @@ KEEP_S = 3600
 MAX_WAITING = 5
 MAX_PER_ADDRESS = 3             # runs waiting or going at once; a university often shares one address
 COOKIE = "lt_demo"
+PAGE = os.path.join(HERE, "static", "demo.html")
 IMAGE_EXT = {"JPEG": ".jpg", "PNG": ".png"}
 
 
@@ -158,6 +160,12 @@ def register(app, current_user, limiter, root, secure):
         if e is None or not re.fullmatch(r"[a-z0-9_-]+", eid):
             abort(404)
         return e, os.path.join(root, "examples", eid)
+
+    @app.get("/demo")
+    def demo_page():
+        # link previews (LinkedIn, WhatsApp) need full addresses in the page's head
+        with open(PAGE, encoding="utf-8") as f:
+            return f.read().replace("%ORIGIN%", str(escape(request.url_root)))
 
     @app.get("/api/demo")
     def demo_info():

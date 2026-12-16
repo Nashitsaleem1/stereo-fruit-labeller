@@ -3,11 +3,30 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tomato Labels: Demo</title>
+<meta name="description" content="No scale, no touching the plant: see how a stereo pair gives the ripeness, size and mass of every tomato.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Can two photos weigh a tomato?">
+<meta property="og:description" content="No scale, no touching the plant: see how a stereo pair gives the ripeness, size and mass of every tomato.">
+<meta property="og:url" content="%ORIGIN%demo">
+<meta property="og:image" content="%ORIGIN%api/demo/examples/t12/thumb.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <script src="/static/theme.js"></script>
 <script src="/static/i18n-tr.js"></script>
 <script src="/static/i18n.js"></script>
 <link rel="stylesheet" href="/static/style.css">
 <style>
+html{scroll-padding-top:calc(var(--bar-h) + 12px)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center;margin:14px 0 26px}
+.hero h1{font-size:clamp(28px,4.4vw,44px);letter-spacing:-.02em;line-height:1.08;margin:0 0 12px;text-wrap:balance}
+.hero p.lead{font-size:16px;color:var(--muted);margin:0 0 18px;max-width:46ch}
+.hero .card{margin:0}
+.big{padding:11px 20px;font-size:15px}
+#toy{width:100%;display:block;max-height:270px}
+.toyread{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--muted)}
+.toyread b{display:block;font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums}
+.toyread div:last-child{text-align:right}
+main input[type=range]{width:100%;padding:0;border:0;background:none;box-shadow:none;accent-color:var(--accent);height:30px}
+
 .picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
 .pick{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
 .pick.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
@@ -25,6 +44,9 @@
 .drop.has{border-style:solid;border-color:var(--ok)}
 .drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
 .drop .name{font-size:13px;overflow-wrap:anywhere}
+pre.sample{background:var(--panel-2);border-radius:8px;padding:10px;overflow:auto;font-size:12px;margin:8px 0}
+
+.wait{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
 .steps{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .steps li{display:flex;gap:10px;align-items:center;color:var(--muted)}
 .steps li::before{content:"";width:12px;height:12px;border-radius:50%;border:2px solid var(--line);flex:none}
@@ -32,24 +54,70 @@
 .steps li.now{color:var(--ink);font-weight:600} .steps li.now::before{border-color:var(--accent);border-top-color:transparent;animation:turn .9s linear infinite}
 @keyframes turn{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.steps li.now::before{animation:none}}
-.tabs{display:flex;flex-wrap:wrap;gap:6px}
-.views{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.fact{margin:14px 0 0;color:var(--muted);min-height:4.5em}
+.guess{background:var(--panel-2);border-radius:10px;padding:14px}
+.guess img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block;margin-bottom:10px}
+.guess output{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+
+.rail{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:16px}
+.rail button{flex-direction:column;align-items:flex-start;gap:6px;border:0;border-radius:0;background:none;padding:0;color:var(--muted);font-size:13px;white-space:normal;text-align:left}
+.rail button::before{content:"";height:4px;width:100%;border-radius:4px;background:var(--line)}
+.rail button.past::before{background:var(--accent);opacity:.45}
+.rail button.on{background:none;color:var(--ink);font-weight:600}
+.rail button.on::before{background:var(--accent)}
+.story{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(260px,1fr);gap:22px;align-items:start}
+.views{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .views.one{grid-template-columns:1fr}
 .views figure{margin:0;min-width:0}
-.views canvas{width:100%;display:block;border-radius:8px;background:#111}
+.views canvas{width:100%;aspect-ratio:4/3;display:block;border-radius:10px;background:#111;cursor:pointer}
 .views figcaption{font-size:12px;color:var(--muted);margin-top:3px}
-@media (max-width:700px){.views{grid-template-columns:1fr}}
-tbody tr.sel td{background:var(--accent-soft)}
-tbody tr{cursor:pointer}
+.say .kick{font-size:12px;color:var(--muted)}
+.say h3{font-size:22px;margin:2px 0 8px;letter-spacing:-.01em;text-wrap:balance}
+.say p{margin:0 0 12px;font-size:15px}
+.say .callout{font-size:13px}
+.nums{margin:0 0 14px;border-top:1px solid var(--line)}
+.nums div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}
+.nums dt{color:var(--muted)}
+.nums dd{margin:0;font-variant-numeric:tabular-nums;font-weight:600;text-align:right;white-space:nowrap}
+.nums .res dt{color:var(--ink)} .nums .res dd{color:var(--ok);font-size:20px}
+.say p.sum{font:13px/1.6 ui-monospace,Consolas,monospace;color:var(--muted);overflow-wrap:anywhere}
+.go{display:flex;gap:8px}
+
+.total{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.total b{font-size:clamp(36px,6vw,56px);line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.mix{display:flex;height:12px;border-radius:99px;overflow:hidden;gap:2px;margin:10px 0 6px}
+.tray{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 14px;padding:18px 0 4px}
+.tray > *{display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;padding:6px 4px 4px;border-radius:10px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.tray button:hover{background:var(--panel-2)}
+.tray button.on{background:var(--accent-soft);color:var(--ink)}
+.tray svg{display:block;overflow:visible}
 .sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
-pre.sample{background:var(--panel-2);border-radius:8px;padding:10px;overflow:auto;font-size:12px;margin:8px 0}
+tbody tr{cursor:pointer}
+tbody tr.sel td{background:var(--accent-soft)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:18px}
+.facts b{display:block;font-size:28px;letter-spacing:-.01em}
+.facts p{margin:2px 0 0;color:var(--muted)}
+@media (max-width:860px){.hero,.wait,.story{grid-template-columns:minmax(0,1fr)}.hero{margin-top:4px;gap:18px}}
+@media (max-width:600px){.rail button span{display:none}.rail{margin-bottom:12px}.say h3{font-size:20px}}
 </style>
 </head>
 <body>
 <header id="appbar"></header>
 <main class="page">
-  <div class="page-head"><div><h1>Demo: tomato size and yield from two photos</h1>
-    <p>Runs the pipeline of our paper on one stereo pair: ripeness, depth, diameter and mass of each tomato.</p></div></div>
+  <section class="hero">
+    <div>
+      <h1>Can two photos weigh a tomato?</h1>
+      <p class="lead">Your two eyes judge distance because each sees the world from a slightly different place. Two cameras can do the same. Know the distance, and you know the size. Know the size, and you can estimate the mass.</p>
+      <a class="btn primary big" href="#pickCard">Try it on real photos</a>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Move the tomato</h2></div>
+      <svg id="toy" viewBox="0 0 440 250" role="img" aria-label="Two cameras looking at a tomato, and the photo each one takes"></svg>
+      <input type="range" id="toyZ" min="50" max="150" value="65" aria-label="Distance to the tomato">
+      <div class="toyread"><div><span>Distance</span><b id="toyDist" data-no-i18n></b></div><div><span>Jump between the photos</span><b id="toyShift" data-no-i18n></b></div></div>
+      <p class="muted small" style="margin:8px 0 0">The closer the tomato, the more it jumps between the two photos. The pipeline measures distance from that jump.</p>
+    </div>
+  </section>
 
   <div class="card" id="pickCard">
     <div class="card-head"><h2>1. Choose the photos</h2></div>
@@ -66,34 +134,62 @@ pre.sample{background:var(--panel-2);border-radius:8px;padding:10px;overflow:aut
   "image_size": [2592, 1944]
 }</pre></details>
     </div>
-    <div class="row" style="margin-top:16px"><button class="primary" id="run" style="padding:10px 18px;font-size:15px" disabled>Run the pipeline</button>
+    <div class="row" style="margin-top:16px"><button class="primary big" id="run" disabled>Run the pipeline</button>
       <span class="muted small" id="runHint"></span></div>
   </div>
 
-  <div class="card" id="progCard" hidden aria-live="polite">
-    <div class="card-head"><h2 id="progTitle">Running</h2><span class="spacer"></span><span class="muted small" id="progTime"></span></div>
-    <ol class="steps" id="steps"></ol>
+  <div class="card" id="progCard" hidden>
+    <div class="card-head"><h2 id="progTitle" aria-live="polite">Running</h2><span class="spacer"></span><span class="muted small" id="progTime"></span></div>
+    <div class="wait">
+      <div><ol class="steps" id="steps"></ol><p class="fact" id="fact"></p></div>
+      <div class="guess">
+        <img id="guessImg" alt="The left photo of this run">
+        <label for="guess">While you wait: how many grams of tomatoes do you see?</label>
+        <input type="range" id="guess" min="0" max="1000" step="10" value="500">
+        <output id="guessOut" for="guess" data-no-i18n>?</output>
+      </div>
+    </div>
   </div>
   <div class="callout warn" id="fail" role="alert" hidden></div>
 
   <div id="out" hidden>
-    <div class="stats" id="stats"></div>
     <div id="notes"></div>
-    <div class="card">
-      <div class="card-head"><h2>2. See each step</h2><span class="spacer"></span><button id="whole" hidden>Show the whole photo</button></div>
-      <div class="tabs" id="tabs"></div>
-      <p class="muted" id="tabText" style="margin:10px 0 0"></p>
-      <div class="views" id="views">
-        <figure><canvas id="cL"></canvas><figcaption>Left camera</figcaption></figure>
-        <figure id="figR"><canvas id="cR"></canvas><figcaption>Right camera</figcaption></figure>
+    <div class="card" id="storyCard">
+      <div class="card-head"><h2>2. How it works, step by step</h2></div>
+      <div class="rail" id="rail"></div>
+      <div class="story">
+        <div>
+          <div class="views" id="views">
+            <figure><canvas id="cL"></canvas><figcaption id="capL">Left camera</figcaption></figure>
+            <figure id="figR"><canvas id="cR"></canvas><figcaption>Right camera</figcaption></figure>
+          </div>
+          <div class="legend"><span><i style="background:var(--unripe)"></i><span>unripe</span></span><span><i style="background:var(--semi)"></i><span>semi-ripe</span></span><span><i style="background:var(--ripe)"></i><span>fully ripe</span></span></div>
+        </div>
+        <div class="say" id="say"></div>
       </div>
-      <div class="legend"><span><i style="background:var(--unripe)"></i><span>unripe</span></span><span><i style="background:var(--semi)"></i><span>semi-ripe</span></span><span><i style="background:var(--ripe)"></i><span>fully ripe</span></span></div>
     </div>
-    <div class="card">
-      <div class="card-head"><h2>3. Every tomato</h2><span class="spacer"></span><span class="muted small">Press a row to zoom in on that tomato.</span></div>
-      <div class="table-wrap"><table><thead><tr><th>No.</th><th>Ripeness</th><th class="num">Distance (m)</th><th class="num">Diameter (mm)</th><th class="num">Mass (g)</th><th>Counted in the yield?</th></tr></thead><tbody id="rows"></tbody></table></div>
-      <p class="muted small" style="margin-top:10px">In the paper, the diameter was off by 2.3 mm on average for 15 tomatoes checked with a caliper, and the mass by 9.1 % for 8 tomatoes checked on a scale. The mass formula comes from 12 tomatoes of one greenhouse, 33 to 60 mm wide, so for other varieties or sizes the mass is only a rough estimate.</p>
+    <div class="card" id="trayCard">
+      <div class="card-head"><h2>3. The harvest</h2></div>
+      <div class="total"><b id="total" data-no-i18n></b><span class="muted" id="totalText"></span></div>
+      <p id="guessSays" hidden style="margin:0;font-size:15px"></p>
+      <div class="mix" id="mix"></div>
+      <div class="legend" id="mixText"></div>
+      <div class="tray" id="tray"></div>
+      <p class="muted small" style="margin:8px 0 0">Every counted tomato, drawn to scale. Press one to see how it was measured.</p>
+      <details style="margin-top:14px"><summary>All the numbers, and why some tomatoes were not counted</summary>
+        <div class="table-wrap" style="margin-top:10px"><table><thead><tr><th>No.</th><th>Ripeness</th><th class="num">Distance (m)</th><th class="num">Diameter (mm)</th><th class="num">Mass (g)</th><th>Counted in the yield?</th></tr></thead><tbody id="rows"></tbody></table></div>
+      </details>
     </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>How close does it get?</h2></div>
+    <div class="facts">
+      <div><b>2.3 mm</b><p>average error in diameter, for 15 tomatoes checked with a caliper</p></div>
+      <div><b>9.1 %</b><p>average error in mass, for 8 tomatoes checked on a scale</p></div>
+      <div><b>33–60 mm</b><p>the sizes behind the mass formula: 12 tomatoes from one greenhouse. For other varieties or sizes, the mass is only a rough estimate.</p></div>
+    </div>
+    <p class="muted" style="margin:16px 0 0">It can only measure what both cameras see. Tomatoes hidden behind leaves are missed, so a plant can carry more than the number shown here. Sometimes the outline also takes in a piece of stem or pole, and that tomato comes out too large. Zoom in on each one to check.</p>
   </div>
 </main>
 <script src="/static/common.js"></script>

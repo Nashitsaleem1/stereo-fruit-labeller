@@ -192,6 +192,9 @@ class ToolTest(unittest.TestCase):
             self.assertEqual(v.get("/api/me").status_code, 401)         # the rest of the tool stays closed
             while v.get(f"/api/demo/jobs/{job}").get_json()["state"] not in ("done", "failed"):
                 time.sleep(0.1)
+            page = v.get("/demo").get_data(as_text=True)                # link previews: full addresses
+            self.assertIn('content="http://localhost/api/demo/examples/t12/thumb.jpg"', page)
+            self.assertNotIn("%ORIGIN%", page)
             # large bodies stay refused everywhere else
             self.assertEqual(c.post("/api/account/password", data=b"x" * (2 * 1024 * 1024),
                                     content_type="application/json").status_code in (400, 413, 415), True)

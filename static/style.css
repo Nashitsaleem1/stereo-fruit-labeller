@@ -340,3 +340,12 @@ body.touring { overflow: hidden; }
 .lang-pick { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
   margin: -4px 0 16px; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); }
 .lang-pick > span:first-child { font-weight: 700; }
+
+/* phones: the top bar keeps every control on screen (the tomato alone is the logo; only the other language is offered) */
+@media (max-width: 600px) {
+  .appbar { padding: 0 10px; gap: 4px; }
+  .appbar .brand { font-size: 0; gap: 0; margin-right: 4px; }
+  .appbar nav a { padding: 6px; font-size: 13px; white-space: nowrap; }
+  .appbar .lang-switch button { padding: 5px 9px; font-size: 13px; }
+  .appbar .lang-switch button.on { display: none; }
+}
