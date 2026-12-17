@@ -50,6 +50,7 @@
       <tr><td><kbd>Shift</kbd> + drag</td><td>keep the shape: circle, even resize, straight move, 15° turns</td></tr>
       <tr><td><kbd>Alt</kbd> + drag</td><td>from the centre</td></tr>
       <tr><td>click a grey dashed mark</td><td>copy it from the previous day</td></tr>
+      <tr><td><kbd>I</kbd></td><td>ask the AI (where it is switched on); click a coloured dashed outline to accept it</td></tr>
       <tr><td><kbd>Del</kbd> / <kbd>Shift</kbd>+<kbd>Del</kbd></td><td>delete on this image / the whole fruit</td></tr>
       <tr><td><kbd>Esc</kbd></td><td>deselect</td></tr>
       <tr><td><kbd>Enter</kbd></td><td>the dotted copy already fits</td></tr>
@@ -83,6 +84,13 @@
     <div id="editor" class="muted">Click a fruit, or drag on an image to draw a new one.</div>
     <h2 id="hList">Fruit in this pair</h2>
     <div id="fruits" class="fruits"></div>
+    <details open id="aiBox" hidden>
+      <summary>AI suggestions</summary>
+      <div class="tools"><button id="aiBtn" class="primary" title="The paper's detector finds the tomatoes in both images and suggests an ellipse and a ripeness for each (I)">✨ Ask the AI</button>
+        <button id="aiAllBtn" title="Accept every suggestion that is still shown" hidden>Accept all</button></div>
+      <p id="aiInfo" class="muted small">The AI marks the tomatoes it finds in both images. You check them: accept, move, resize, change the ripeness, or ignore them.</p>
+      <label class="check small"><input type="checkbox" id="aiShow" checked> Show AI suggestions</label>
+    </details>
     <details open>
       <summary>Previous day</summary>
       <div id="prevInfo" class="muted"></div>

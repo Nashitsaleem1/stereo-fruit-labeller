@@ -145,6 +145,83 @@ class ToolTest(unittest.TestCase):
                 w = sys.modules["waitress"].serve
             self.assertEqual(w.call_args.kwargs["clear_untrusted_proxy_headers"], clear)
 
+    def test_ai_suggestions(self):
+        """Admins only at first (a setting opens it to everyone); the answer is kept per pair; graders see only their
+        own pairs; accepted suggestions are saved as ordinary fruit with origin "ai" and counted under Timing."""
+        import suggest as SG
+        root = os.path.join(self.tmp, "demo", "pipeline")
+        os.makedirs(root)
+        for n in ("tomato_measure_auto.py", "stereo_measure.py", "best.pt"):
+            open(os.path.join(root, n), "w").close()
+        os.utime(os.path.join(root, "best.pt"), (time.time() - 100, time.time() - 100))
+        fake = os.path.join(self.tmp, "fake"); os.makedirs(fake)      # stands in for suggest_run.py (no model needed)
+        with open(os.path.join(fake, "suggest_run.py"), "w") as f:
+            f.write("import sys, os, json\nl, r, out = sys.argv[2:5]\n"
+                    "assert os.path.isfile(l) and os.path.isfile(r) and l != r\n"
+                    "assert not any(k.startswith('LABELTOOL_SMTP') for k in os.environ)\n"
+                    "e = dict(cx=100, cy=80, rx=20, ry=15, angle=0.3)\n"
+                    "json.dump(dict(width=200, height=150, fruit=[dict(cls='semi-ripe', conf=0.9, left=e, right=e)]),"
+                    " open(out + '/result.json', 'w'))\n")
+        old, SG.HERE = SG.HERE, fake
+        os.environ["LABELTOOL_SMTP_PASSWORD"] = "secret"
+        try:
+            a = self.client("admin", "admin-pass-1")
+            a.post("/api/admin/assign", json=dict(user_ids=[self.ann1, self.admin]))
+            g = self.client("ann1", "ann1-pass-1")
+            pid = self.pairs[0]
+            self.assertEqual(a.get("/api/admin/ai-suggest").get_json(), dict(mode="admin", ready=True))
+            self.assertFalse(g.get(f"/api/pairs/{pid}").get_json()["ai_suggest"])        # graders: not yet
+            self.assertEqual(g.post(f"/api/pairs/{pid}/suggest", json={}).status_code, 403)
+            self.assertTrue(a.get(f"/api/pairs/{pid}").get_json()["ai_suggest"])
+            self.assertEqual(a.get(f"/api/pairs/{pid}/suggest").get_json(), dict(state="none"))
+            r = a.post(f"/api/pairs/{pid}/suggest", json={})
+            self.assertEqual(r.status_code, 200, r.get_json())
+            for _ in range(100):
+                j = a.get(f"/api/pairs/{pid}/suggest").get_json()
+                if j["state"] in ("done", "failed"):
+                    break
+                time.sleep(0.1)
+            self.assertEqual(j["state"], "done", j)
+            self.assertEqual(j["result"]["fruit"][0]["cls"], "semi-ripe")
+            self.assertEqual(a.post(f"/api/pairs/{pid}/suggest", json={}).get_json()["state"], "done")   # kept
+            self.assertTrue(os.path.isfile(os.path.join(self.tmp, "suggest", f"{pid}.json")))
+            self.assertFalse(os.path.exists(os.path.join(self.tmp, "suggest", "jobs", str(pid))))
+            # a newer model: the kept answer no longer counts
+            os.utime(os.path.join(root, "best.pt"), (time.time() + 100, time.time() + 100))
+            self.assertEqual(a.get(f"/api/pairs/{pid}/suggest").get_json(), dict(state="none"))
+            # the setting: admins only change it; "all" opens it to graders, still only on their own pairs
+            self.assertEqual(g.put("/api/admin/ai-suggest", json=dict(mode="all")).status_code, 403)
+            self.assertEqual(a.put("/api/admin/ai-suggest", json=dict(mode="everyone")).status_code, 400)
+            self.assertEqual(a.put("/api/admin/ai-suggest", json=dict(mode="all")).get_json()["mode"], "all")
+            self.assertTrue(g.get(f"/api/pairs/{pid}").get_json()["ai_suggest"])
+            self.assertEqual(g.get(f"/api/pairs/{pid}/suggest").status_code, 200)
+            self.assertEqual(self.client("ann2", "ann2-pass-1").get(f"/api/pairs/{pid}/suggest").status_code, 404)
+            a.put("/api/admin/ai-suggest", json=dict(mode="off"))
+            self.assertFalse(a.get(f"/api/pairs/{pid}").get_json()["ai_suggest"])
+            self.assertEqual(a.post(f"/api/pairs/{pid}/suggest", json={}).status_code, 403)
+            # an accepted suggestion is an ordinary fruit, remembered as coming from the AI
+            m = dict(fruit_id="F01", ripeness="semi-ripe", left=E1, right=E1, origin="ai")
+            self.assertEqual(g.put(f"/api/pairs/{pid}/marks", json=dict(marks=[m])).status_code, 200)
+            self.assertEqual(g.get(f"/api/pairs/{pid}").get_json()["marks"][0]["origin"], "ai")
+            g.post(f"/api/pairs/{pid}/open", json={})
+            t = a.get("/api/admin/timing").get_json()
+            self.assertEqual([(s["user"], s["fruit"], s["from_ai"]) for s in t["summary"]], [("ann1", 1, 1)])
+        finally:
+            SG.HERE = old
+            os.environ.pop("LABELTOOL_SMTP_PASSWORD", None)
+
+    def test_ai_join_left_and_right(self):
+        """The same tomato sits to the left in the right image (by its disparity) and at about the same height."""
+        import suggest_run as R
+        def f(cx, cy, r, cls="unripe"):
+            return dict(e=dict(cx=cx, cy=cy, rx=r, ry=r, angle=0), cls=cls)
+        left = [f(900, 300, 40), f(1500, 320, 45), f(1200, 900, 30), f(2000, 1500, 50), f(100, 500, 40)]
+        # disparities 450, 470, 800 (a nearer plant), 460; the last left fruit is outside the right camera's view
+        right = [f(1030, 310, 44), f(450, 305, 41), f(400, 895, 31), f(1540, 1510, 52), f(2400, 100, 30)]
+        pairs = sorted(R.join(left, right, 2592))
+        self.assertEqual(pairs, [(0, 1), (1, 0), (2, 2), (3, 3)])
+        self.assertEqual(R.join([], right, 2592), [])
+
     def test_demo_is_off_without_the_pipeline(self):
         c = self.client("ann1", "ann1-pass-1")
         self.assertFalse(c.get("/api/me").get_json()["demo"])

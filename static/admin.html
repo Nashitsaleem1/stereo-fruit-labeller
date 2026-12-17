@@ -190,7 +190,7 @@
 
     <!-- ============================================================ settings -->
     <section data-tab="settings" hidden>
-      <div class="page-head"><div><h1>Settings</h1><p>Who can ask for access, and the leaf health classes.</p></div></div>
+      <div class="page-head"><div><h1>Settings</h1><p>Who can ask for access, the leaf health classes, and who gets AI suggestions.</p></div></div>
       <div class="card">
         <h2>Access requests</h2>
         <label class="check"><input type="checkbox" id="reqOpen"><span><b>Accept requests from the link</b><br>
@@ -211,6 +211,20 @@
         <input id="leafClasses" style="width:100%" placeholder="healthy, disease starting, dead">
         <div class="row" style="margin:10px 0" id="leafPreview"></div>
         <div class="row"><button id="leafSave" class="primary">Save classes</button><span id="leafMsg" class="muted small"></span></div>
+      </div>
+      <div class="card">
+        <h2>AI suggestions</h2>
+        <p class="lead">On the labelling screen, the button <b>Ask the AI</b> runs the paper's detector on the pair: it
+          suggests an ellipse and a ripeness for each tomato in both images. Graders accept, move, resize or delete
+          the suggestions; nothing is saved until they accept one. Fruit accepted from the AI are counted under
+          Timing as "From AI".</p>
+        <div class="row" style="margin:0 0 10px">
+          <select id="aiMode">
+            <option value="admin">Admins only (testing)</option>
+            <option value="all">Everyone who labels</option>
+            <option value="off">Off</option>
+          </select>
+          <button id="aiSave" class="primary">Save</button><span id="aiMsg" class="muted small"></span></div>
       </div>
     </section>
   </main>
@@ -692,10 +706,10 @@ LOADERS.timing = async () => {
   $("tStats").replaceChildren(stat("Active time, all graders", mins >= 90 ? (mins / 60).toFixed(1) + " h" : Math.round(mins) + " min"),
     stat("Pairs done", done), stat("Typical time per pair", meds.length ? meds[Math.floor(meds.length / 2)] + " s" : "—", "median of the graders' medians"));
   $("timing").replaceChildren(table(["Grader", ["Opened", "num"], ["Done", "num"], ["Active min", "num"], ["s per done pair", "num"],
-    ["Fruit", "num"], ["Copied", "num"], ["Drawing s per fruit", "num"]],
+    ["Fruit", "num"], ["Copied", "num"], ["From AI", "num"], ["Drawing s per fruit", "num"]],
     r.summary.map(s => el("tr", {}, el("td", {}, el("b", {}, s.user)), el("td", { class: "num" }, fmt.v(s.opened)), el("td", { class: "num" }, fmt.v(s.done)),
       el("td", { class: "num" }, fmt.v(s.active_min)), el("td", { class: "num" }, fmt.v(s.median_s_per_done_pair)),
-      el("td", { class: "num" }, fmt.v(s.fruit)), el("td", { class: "num" }, fmt.v(s.copied)), el("td", { class: "num" }, fmt.v(s.mean_draw_s_per_drawn_fruit)))),
+      el("td", { class: "num" }, fmt.v(s.fruit)), el("td", { class: "num" }, fmt.v(s.copied)), el("td", { class: "num" }, fmt.v(s.from_ai)), el("td", { class: "num" }, fmt.v(s.mean_draw_s_per_drawn_fruit)))),
     "No pairs opened yet."));
 };
 
@@ -709,7 +723,8 @@ const ACTION = { mark_add: "drew a fruit", mark_change: "changed a fruit", mark_
   user_active: "switched someone on", user_disabled: "switched someone off", requests: "changed request settings",
   password_set: "chose a password", password_changed: "changed password",
   assign: "assigned pairs", exclude: "removed a pair", include: "put a pair back",
-  link_run: "linked the tomatoes", link_check_sample: "drew links to check" };
+  link_run: "linked the tomatoes", link_check_sample: "drew links to check",
+  ai_suggest: "asked the AI for suggestions", setting: "changed a setting" };
 const KIND_CLASS = (k) => /delete|reject|disabled|exclude/.test(k) ? "bad" : /add|approve|active|include/.test(k) ? "ok" : /login|logout|open/.test(k) ? "" : "info";
 let logOldest = null, logFilled = false;
 function logQuery(extra) {
@@ -779,6 +794,16 @@ LOADERS.settings = async () => {
   const [s, lc] = await Promise.all([api("/api/admin/signup"), api("/api/admin/leaf-classes")]);
   showRequests(s.open, s.code);
   $("leafClasses").value = lc.classes.join(", "); leafPreview();
+  try { showAi(await api("/api/admin/ai-suggest")); } catch (e) { $("aiMsg").textContent = e.message; }
+};
+function showAi(r) {
+  $("aiMode").value = r.mode;
+  $("aiMsg").textContent = !r.ready ? "The pipeline files are not on this server, so the button does not show yet."
+    : { admin: "Only admins see the button.", all: "Everyone sees the button.", off: "Nobody sees the button." }[r.mode];
+}
+$("aiSave").onclick = async () => {
+  try { showAi(await api("/api/admin/ai-suggest", { method: "PUT", body: { mode: $("aiMode").value } })); toast("Saved"); }
+  catch (err) { toast(err.message, true); }
 };
 $("leafClasses").oninput = leafPreview;
 $("genBtn").onclick = () => {

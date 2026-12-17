@@ -237,6 +237,24 @@ data/demo/pictures/    pair_left.jpg, pair_right.jpg, camera.jpg, board.jpg     
 - Runs are limited to 40 an hour per address, and 5 at most can wait.
 - Behind Caddy, allow uploads of 45 MB on `/api/demo/run` (see `deploy/Caddyfile`).
 
+## AI suggestions on the labelling screen
+
+The button **Ask the AI** (or key `I`) runs the paper's detector and ellipse fit on the pair being labelled. It uses the
+same files and Python as the demo (`data/demo/pipeline/`, `LABELTOOL_DEMO_PYTHON`).
+- Each image is searched on its own; the two lists are then joined into one fruit per tomato (the same tomato sits by
+  its disparity to the left in the right image, at about the same height). Every suggestion has an ellipse and a
+  ripeness (the model's class).
+- Suggestions are dashed outlines in the ripeness colour and are **never saved by themselves**. Clicking one, or
+  *Accept all*, turns it into an ordinary fruit with `origin: "ai"`, which the grader then moves, resizes, re-classes
+  or deletes. A fruit seen in one image only gets a dotted copy in the other, as when drawing by hand. An accepted fruit
+  takes the previous day's ID when it sits inside one of the previous day's outlines.
+- Who sees the button: *Settings → AI suggestions* on the admin page: admins only (the default, for testing),
+  everyone, or off. *Timing* counts fruit accepted from the AI under "From AI".
+- One run takes about 20-40 s and runs as its own process, taking turns with the demo runs. The answer is kept in
+  `data/suggest/<pair id>.json`, so asking again (or reopening the pair) is instant until `best.pt` changes.
+- On two hand-labelled pairs it found 60-80 % of the tomatoes; every fruit it found in both images was joined
+  correctly, the ripeness agreed in 20 of 21, and the ellipses were within about 5 % of the grader's size.
+
 ## Linking: one ID per tomato (no manual linking)
 Graders keep IDs only inside their batch. `python manage.py link` (or `POST /api/admin/link`, admin only;
 `GET` shows the last run) joins all finished pairs into tomatoes `T0001`, `T0002`, ... and stores them in the `links`

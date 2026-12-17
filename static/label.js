@@ -382,6 +382,10 @@ function draw() {
       ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.fillRect(x + 6, y - 8, w, 15);
       ctx.fillStyle = "#111"; ctx.fillText(t.fruit_id, x + 9, y + 4);
     }
+    if (!leaf && aiShown()) for (const sg of aiOpen()) {       // AI suggestions: dashed, in the ripeness colour
+      if (sg[side]) drawEllipse(ctx, side, sg[side], RIPE_COLOR[sg.cls] || "#fff", { dash: [7, 5], width: 1.5,
+        label: `AI ${Math.round(sg.conf * 100)}%` });
+    }
     // row guide: only meaningful on rectified pairs
     if (S.pair.rectified && selMark) {
       const other = side === "left" ? "right" : "left";
@@ -596,7 +600,7 @@ function copyItem(g) {
   return isLeaf() ? Object.assign(base, { health: g.health })
                   : Object.assign(base, { ripeness: g.ripeness, hidden: g.hidden, occlusion: g.occlusion });
 }
-function changed() { S.dirty = true; panel(); draw(); scheduleSave(); }
+function changed() { S.dirty = true; panel(); draw(); scheduleSave(); if (AI.state === "done") aiUI(); }
 function removeFruit(i) { if (i < 0) return; M().splice(i, 1); S.sel = -1; changed(); }
 function removeEllipse(side) {
   const m = M()[S.sel];
@@ -623,6 +627,9 @@ function hit(side, x, y) {
     const e = M()[i][side];
     if (e && insideShape(e, x, y, leaf)) return { kind: "move", i };
   }
+  if (!leaf && aiShown()) {
+    for (const sg of aiOpen()) if (sg[side] && inside(sg[side], x, y)) return { kind: "ai", sg };
+  }
   if (document.getElementById("showGhosts").checked) {
     for (const gm of G()) {
       if (gm[side] && insideShape(gm[side], x, y, leaf) && !M().some(m => m.fruit_id === gm.fruit_id)) return { kind: "ghost", g: gm };
@@ -642,6 +649,7 @@ function onDown(side, ev) {
     return;
   }
   const h = hit(side, x, y);
+  if (h && h.kind === "ai") { aiAccept([h.sg]); return; }
   if (h && h.kind === "ghost") {
     M().push(copyItem(h.g));
     select(M().length - 1); changed(); return;
@@ -765,6 +773,7 @@ window.addEventListener("keydown", (ev) => {
   else if (k === "+" || k === "=" || ev.code === "NumpadAdd") { ev.preventDefault(); zoomCenter(1.5); }        // + zoom in
   else if (k === "-" || k === "_" || ev.code === "NumpadSubtract") { ev.preventDefault(); zoomCenter(1 / 1.5); } // - zoom out
   else if (k === "l" || k === "L") setLayer(isLeaf() ? "fruit" : "leaf");
+  else if ((k === "i" || k === "I") && S.pair.ai_suggest && !ev.ctrlKey && !ev.metaKey) aiAsk();
   else if ((k === "c" || k === "C") && !ev.ctrlKey && !ev.metaKey) copyColour(ev.shiftKey ? "last" : "prev");
   else if (m && isLeaf() && /^[1-8]$/.test(k) && S.pair.leaf_classes[+k - 1]) { m.health = S.pair.leaf_classes[+k - 1]; changed(); }
   else if (m && !isLeaf() && ["1", "2", "3"].includes(k)) { m.ripeness = S.pair.ripeness[+k - 1]; changed(); }
@@ -775,6 +784,113 @@ window.addEventListener("keydown", (ev) => {
   else if (k === "p" || k === "P") go(S.pair.prev_id);
 });
 window.addEventListener("keyup", (ev) => { if (ev.key === " ") S.space = false; });
+
+// ------------------------------------------------------------ AI suggestions
+// The paper's detector, run on the server for this pair (admins first; the admin page switches it on for everyone).
+// Suggestions are only shown, never saved: clicking one (or Accept all) turns it into an ordinary fruit with
+// origin "ai", which is then checked and fixed like any other. A suggestion over a fruit already marked is not shown.
+const AI = { items: [], state: "idle", timer: null };
+const aiShown = () => !!(S.pair && S.pair.ai_suggest && document.getElementById("aiShow").checked);
+function aiCovered(sg) {
+  return SIDES.some(side => sg[side] && S.marks.some(m => m[side] &&
+    (inside(m[side], sg[side].cx, sg[side].cy) || inside(sg[side], m[side].cx, m[side].cy))));
+}
+function aiOpen() { return AI.items.filter(sg => !sg.taken && !aiCovered(sg)); }
+// a fruit ID for an accepted suggestion: the previous day's (or the batch before's) ID of the tomato at that place,
+// so the same tomato keeps its ID over time; otherwise the next free ID
+function aiId(sg) {
+  const used = (id) => S.marks.some(m => m.fruit_id === id);
+  for (const side of SIDES) {
+    if (!sg[side]) continue;
+    const g = S.ghosts.find(g => g[side] && inside(g[side], sg[side].cx, sg[side].cy) && !used(g.fruit_id));
+    if (g) return g.fruit_id;
+    const t = S.tags.find(t => t[side] && inside(sg[side], t[side].cx, t[side].cy) && !used(t.fruit_id));
+    if (t) return t.fruit_id;
+  }
+  return nextId();
+}
+function aiAccept(list) {
+  if (isLeaf()) setLayer("fruit");
+  let last = -1;
+  for (const sg of list) {
+    const copy = (e) => e ? { cx: e.cx, cy: e.cy, rx: e.rx, ry: e.ry, angle: e.angle } : null;
+    const item = { fruit_id: aiId(sg), ripeness: S.pair.ripeness.includes(sg.cls) ? sg.cls : "unripe", hidden: false,
+      occlusion: 0, left: copy(sg.left), right: copy(sg.right), origin: "ai", draw_ms: 0, edit_ms: 0 };
+    const from = item.left && !item.right ? "left" : item.right && !item.left ? "right" : null;
+    if (from && autoCopyBox.checked) placeCopy(item, from);      // seen in one image only: a dotted copy to place
+    sg.taken = true;
+    aiRemember();
+    S.marks.push(item);
+    last = S.marks.length - 1;
+  }
+  if (last >= 0) { S.sel = list.length === 1 ? last : -1; changed(); aiUI(); }
+}
+// which suggestions this browser has used on this pair, so one accepted and then deleted (a wrong detection)
+// does not come back after a reload
+const aiKey = () => `lt-ai-${S.pair.id}`;
+function aiRemember() {
+  try { localStorage.setItem(aiKey(), JSON.stringify(AI.items.map((sg, i) => sg.taken ? i : -1).filter(i => i >= 0))); }
+  catch (e) { /* not remembered */ }
+}
+function aiMsg(t) { document.getElementById("aiInfo").textContent = t; }
+function aiUI() {
+  const btn = document.getElementById("aiBtn"), all = document.getElementById("aiAllBtn");
+  const open = aiOpen(), busy = AI.state === "running";
+  btn.disabled = busy;
+  btn.textContent = busy ? "AI is looking…" : AI.state === "done" ? "✨ Ask the AI again" : "✨ Ask the AI";
+  btn.hidden = AI.state === "done";            // the answer for a pair does not change: no need to ask twice
+  all.hidden = !open.length;
+  all.textContent = `Accept all ${open.length}`;
+  if (AI.state === "done") {
+    const both = open.filter(sg => sg.left && sg.right).length;
+    aiMsg(!AI.items.length ? "The AI found no tomatoes in this pair."
+      : !open.length ? "Every AI suggestion is accepted or already marked."
+      : `${open.length} suggestions (${both} in both images): the dashed outlines in the ripeness colour. Click one to ` +
+        `accept it, then fix it like your own. Check what is missing: the AI does not find every tomato.`);
+  }
+}
+const AI_STAGE = { model: () => "Starting the AI…", detect: (p) => `Finding tomatoes in the ${p.side} image…`,
+  outline: (p) => `Outlining tomatoes in the ${p.side} image: ${p.done + 1} of ${p.total}` };
+function aiTake(r, quiet) {
+  clearTimeout(AI.timer);
+  if (r.state === "done") {
+    AI.state = "done";
+    let used = [];
+    try { used = JSON.parse(localStorage.getItem(aiKey())) || []; } catch (e) { /* none */ }
+    AI.items = (r.result.fruit || []).map((f, i) => Object.assign({}, f, { taken: used.includes(i) }));
+    aiUI(); draw();
+    if (!quiet) toast(`The AI suggests ${aiOpen().length} tomatoes`);
+    return;
+  }
+  if (r.state === "failed") { AI.state = "idle"; aiUI(); aiMsg("The AI could not finish: " + r.error + ". Try again."); return; }
+  if (r.state === "none") { AI.state = "idle"; aiUI(); return; }
+  AI.state = "running"; aiUI();
+  const p = r.progress || {};
+  aiMsg(r.state === "waiting" ? "Waiting for the AI to finish another job…" : (AI_STAGE[p.stage] || (() => "The AI is looking…"))(p)
+    + (r.seconds ? ` (${Math.round(r.seconds)} s)` : ""));
+  const pid = S.pair.id;
+  AI.timer = setTimeout(async () => {
+    try { if (S.pair.id === pid) aiTake(await api(`/api/pairs/${pid}/suggest`)); }
+    catch (e) { AI.state = "idle"; aiUI(); aiMsg(e.message); }
+  }, 1500);
+}
+async function aiAsk() {
+  if (AI.state === "running") return;
+  if (AI.state === "done") { aiUI(); return; }
+  AI.state = "running"; aiUI(); aiMsg("Starting the AI…");
+  try { aiTake(await api(`/api/pairs/${S.pair.id}/suggest`, { method: "POST", body: {} })); }
+  catch (e) { AI.state = "idle"; aiUI(); aiMsg(e.message); }
+}
+async function aiStart() {
+  if (!S.pair.ai_suggest) return;
+  document.getElementById("aiBox").hidden = false;
+  document.getElementById("aiBtn").onclick = aiAsk;
+  document.getElementById("aiAllBtn").onclick = () => aiAccept(aiOpen());
+  document.getElementById("aiShow").onchange = () => { draw(); };
+  aiUI();
+  try { const r = await api(`/api/pairs/${S.pair.id}/suggest`); if (r.state !== "none") aiTake(r, true); }   // asked before
+  catch (e) { /* the button still works */ }
+}
 
 // ------------------------------------------------------------ saving and navigation
 function status(t, bad) { const s = document.getElementById("save"); s.textContent = t; s.className = bad ? "err" : "muted"; }
@@ -966,6 +1082,7 @@ document.getElementById("colorReset").onclick = () => {
     S.img[side] = im;
   }
   panel(); draw(); status(p.marks.length || S.leaves.length ? "Saved" : "");
+  aiStart();
   api(`/api/pairs/${p.id}/open`, { method: "POST", body: {} }).catch(() => {});
   ACTIVE.tick = Date.now(); ACTIVE.last = Date.now();
 })();

@@ -28,6 +28,7 @@ import batches as B
 import demo
 import link as LK
 import mailer
+import suggest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RIPENESS = ["unripe", "semi-ripe", "fully-ripe"]
@@ -372,7 +373,7 @@ def clean_marks(raw, w, h):
                 timing[k] = max(0, min(int(m.get(k) or 0), MAX_MS * 20))
             except (TypeError, ValueError):
                 raise ValueError(f"{k} must be a number of milliseconds")
-        origin = m.get("origin") if m.get("origin") in ("drawn", "copied") else None
+        origin = m.get("origin") if m.get("origin") in ("drawn", "copied", "ai") else None
         unchecked = m.get("unchecked") if m.get("unchecked") in ("left", "right") else None
         if unchecked and (left if unchecked == "left" else right) is None:
             unchecked = None
@@ -754,6 +755,17 @@ def create_app(db_path=None):
 
     demo.register(app, current_user, limiter, os.path.join(os.path.dirname(app.config["DB_PATH"]), "demo"), secure)
 
+    def full_images(p, u):
+        """The original left and right files of a pair, if this user may see it (as for /img)."""
+        if u["role"] not in ("admin", "supervisor") and db().execute(
+                "SELECT 1 FROM assignments WHERE pair_id = ? AND user_id = ?", (p["id"], u["id"])).fetchone() is None:
+            return None
+        return tuple(f if os.path.isabs(f) else os.path.join(app.config["IMG_DIR"], f)
+                     for f in (p["left_file"], p["right_file"]))
+
+    suggest.register(app, db, login_required, get_setting, set_setting, log, full_images,
+                     os.path.join(os.path.dirname(app.config["DB_PATH"]), "demo"))
+
     @app.get("/static/<path:name>")
     def static_file(name):
         return send_from_directory(static, name)
@@ -1084,7 +1096,8 @@ def create_app(db_path=None):
                        position=idx + 1, total=len(seq), marks=marks_for(uid, pid), previous=previous,
                        prev_colour=prev_colour, last_colour=last_colour,
                        known_ids=known, ripeness=RIPENESS, leaves=leaves_for(uid, pid), known_leaf_ids=known_leaves,
-                       leaf_classes=leaf_classes(db()))
+                       leaf_classes=leaf_classes(db()),
+                       ai_suggest=suggest.allowed(db(), g.user, app.extensions["suggest"].ready(), get_setting))
 
     @app.put("/api/pairs/<int:pid>/marks")
     @login_required()
@@ -1205,6 +1218,8 @@ def create_app(db_path=None):
              "a.done_at, (SELECT COUNT(*) FROM marks m WHERE m.user_id = a.user_id AND m.pair_id = a.pair_id) AS fruit, "
              "(SELECT COUNT(*) FROM marks m WHERE m.user_id = a.user_id AND m.pair_id = a.pair_id "
              " AND m.origin = 'copied') AS copied, "
+             "(SELECT COUNT(*) FROM marks m WHERE m.user_id = a.user_id AND m.pair_id = a.pair_id "
+             " AND m.origin = 'ai') AS from_ai, "
              "(SELECT COALESCE(SUM(draw_ms), 0) FROM marks m WHERE m.user_id = a.user_id AND m.pair_id = a.pair_id) AS draw_ms, "
              "(SELECT COALESCE(SUM(edit_ms), 0) FROM marks m WHERE m.user_id = a.user_id AND m.pair_id = a.pair_id) AS edit_ms "
              "FROM assignments a JOIN users u ON u.id = a.user_id JOIN pairs p ON p.id = a.pair_id "
@@ -1222,11 +1237,12 @@ def create_app(db_path=None):
         summary = []
         for user, rs in per.items():
             done = [r for r in rs if r["status"] == "done"]
-            drawn = sum(r["fruit"] - r["copied"] for r in rs)
+            drawn = sum(r["fruit"] - r["copied"] - r["from_ai"] for r in rs)
             summary.append(dict(
                 user=user, opened=len(rs), done=len(done), active_min=round(sum(r["active_ms"] for r in rs) / 60000, 1),
                 median_s_per_done_pair=round(statistics.median(r["active_ms"] for r in done) / 1000, 1) if done else None,
                 fruit=sum(r["fruit"] for r in rs), copied=sum(r["copied"] for r in rs),
+                from_ai=sum(r["from_ai"] for r in rs),
                 mean_draw_s_per_drawn_fruit=round(sum(r["draw_ms"] for r in rs) / drawn / 1000, 1) if drawn else None))
         return jsonify(summary=summary, rows=rows)
 
@@ -1238,7 +1254,7 @@ def create_app(db_path=None):
         rows = timing_rows()
         buf = io.StringIO()
         cols = ["username", "role", "pair_id", "taken_at", "status", "first_opened", "opens", "active_ms", "done_at",
-                "fruit", "copied", "draw_ms", "edit_ms"]
+                "fruit", "copied", "from_ai", "draw_ms", "edit_ms"]
         w = csv.writer(buf)
         w.writerow(cols)
         for r in rows:
