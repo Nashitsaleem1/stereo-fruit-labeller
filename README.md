@@ -308,3 +308,6 @@ choice is remembered per browser; a browser set to Turkish starts in Turkish. Th
 ## Not in v1 yet
 Row guide line on rectified pairs is coded but needs rectified images (`--rectified` on import, after the
 calibration fix); merge script (one consensus label per fruit/leaf); example photo crops in the guide (it has drawn examples now).
+
+## Licence
+MIT (see `LICENSE`).
