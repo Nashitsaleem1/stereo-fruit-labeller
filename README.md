@@ -97,6 +97,8 @@ The rest of this file is the detailed reference.
   server, never in git): `LABELTOOL_SMTP_USER` and `LABELTOOL_SMTP_PASSWORD` (for Gmail an *app password*),
   `LABELTOOL_ADMIN_EMAIL`, `LABELTOOL_PUBLIC_URL`; optional `LABELTOOL_SMTP_HOST` / `LABELTOOL_SMTP_PORT`
   (default `smtp.gmail.com` / 587). Without them nothing is emailed and everything else works as before.
+  If the host blocks the mail ports (DigitalOcean does), run `deploy/mail_relay.py` on another machine and set
+  `LABELTOOL_SMTP_RELAY_URL` and `LABELTOOL_SMTP_RELAY_KEY` instead of the SMTP user and password.
 - **Switch off** stops an account without deleting its marks. Requests can be closed on the admin page.
 - Exports and the paper use neutral IDs (`a007`); names and emails stay on the admin page only.
 
