@@ -239,6 +239,15 @@ data/demo/pictures/    pair_left.jpg, pair_right.jpg, camera.jpg, board.jpg     
 - Runs are limited to 40 an hour per address, and 5 at most can wait.
 - Behind Caddy, allow uploads of 45 MB on `/api/demo/run` (see `deploy/Caddyfile`).
 
+## Leaderboard
+
+- **My tasks** shows each grader their place this week and overall, how many pairs to the next place and the next badge,
+  days in a row, and how far the whole team is. Other labellers' names are hidden until they choose to show them.
+- A pair counts when it is done and had at least 15 s of active work (`MIN_ACTIVE_MS` in `leaderboard.py`), so clicking
+  through copied outlines earns nothing. Opening a fast pair again and checking it makes it count.
+- *Dashboard → Leaderboard* shows everyone with the fast pairs listed apart. Admins can leave a person out (a test
+  account) or switch the board off for labellers.
+
 ## AI suggestions on the labelling screen
 
 The button **Ask the AI** (or key `I`) runs the paper's detector and ellipse fit on the pair being labelled. It uses the

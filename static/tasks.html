@@ -33,6 +33,23 @@
       images, how to handle hidden fruit, and the keys that make it fast.</p>
   </div>
   <div class="stats" id="stats"></div>
+  <div class="card" id="boardCard" hidden>
+    <div class="card-head"><h2>Leaderboard</h2><span class="spacer"></span>
+      <span class="seg" id="lbSeg"><button class="on" data-v="week">This week</button><button data-v="all">All time</button></span></div>
+    <div class="lb">
+      <div class="lb-me">
+        <div class="lb-rank" id="lbRank"></div>
+        <p id="lbMsg" class="lb-msg"></p>
+        <div id="lbNext"></div>
+        <div class="row" id="lbChips"></div>
+      </div>
+      <div><ol class="lb-list" id="lbList"></ol>
+        <label class="check small" style="margin:10px 0 0"><input type="checkbox" id="lbName"><span>Show my name to the other labellers</span></label></div>
+    </div>
+    <div class="lb-team"><div class="small" id="lbTeam"></div><div class="bar"><span class="b-done" id="lbTeamBar" style="width:0"></span></div></div>
+    <p class="muted small" style="margin:10px 0 0">A pair counts when you have really worked on it. Pairs finished in a few seconds don't count. The week starts on Monday.</p>
+    <div class="callout warn small" id="lbQuick" style="margin:10px 0 0" hidden></div>
+  </div>
   <div class="card">
     <div class="toolbar">
       <span class="seg" id="filter"><button class="on" data-v="all">All</button><button data-v="todo">To do</button>
@@ -47,7 +64,7 @@
 <script src="/static/common.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
-let TASKS = [];
+let TASKS = [], LB = null;
 const STATUS = { todo: ["todo", "to do"], done: ["done", "done"], skipped: ["skipped", "skipped"] };
 function draw() {
   const f = $("filter").querySelector("button.on").dataset.v;
@@ -57,7 +74,8 @@ function draw() {
     el("td", { class: "num muted" }, String(i + 1)), el("td", {}, el("b", {}, t.taken_at)),
     el("td", { class: "num" }, String(t.fruit)), el("td", { class: "num" }, String(t.leaves || 0)),
     el("td", {}, el("span", { class: "pill " + STATUS[t.status][0], title: t.reason || "" },
-      t.status === "skipped" ? `skipped: ${t.reason}` : STATUS[t.status][1])),
+      t.status === "skipped" ? `skipped: ${t.reason}` : STATUS[t.status][1]),
+      t.quick && LB && LB.on ? el("span", { class: "pill warn", style: "margin-left:6px" }, "too fast") : null),
     el("td", { style: "text-align:right" }, el("a", { class: "btn" + (t === firstTodo ? " primary" : ""), href: "/label?pair=" + t.id },
       t === firstTodo ? "Continue" : t.status === "todo" ? "Open" : "Look again"))))
     : [el("tr", {}, el("td", { colspan: "6", class: "empty" }, TASKS.length ? "Nothing in this list." : "No pairs yet. Press “Get my first batch” above, or wait for the project team to assign some."))]));
@@ -95,6 +113,49 @@ $("nextBatch").onclick = async () => {
     else { toast(r.message || "Nothing left right now"); location.reload(); }
   } catch (err) { toast(err.message, true); $("nextBatch").disabled = false; }
 };
+// leaderboard: where you stand, how far the next place is, and how far the team is
+const moreN = (n) => `${n} more ${n === 1 ? "pair" : "pairs"}`;
+function drawBoard() {
+  const all = $("lbSeg").querySelector("button.on").dataset.v === "all", b = all ? LB.all : LB.week, me = LB.me;
+  $("lbRank").replaceChildren(...(b.rank ? [el("b", {}, "#" + b.rank), el("span", { class: "muted" }, `of ${b.people}`)] : [icon("trophy")]));
+  $("lbMsg").textContent = !b.rank ? (all ? "Finish your first pair to join the board." : "Finish a pair this week to join the board.")
+    : b.gap ? `${moreN(b.gap)} to move up.`
+    : b.tied ? "You share first place. One more pair puts you ahead." : "You are in first place. Great work!";
+  const from = me.milestone, to = me.next_milestone;
+  $("lbNext").replaceChildren(...(to ? [
+    el("div", { class: "small muted" }, `${moreN(to - me.total)} to your ${to}-pair badge`),
+    el("div", { class: "bar" }, el("span", { class: "b-done", style: `width:${100 * (me.total - from) / (to - from)}%` }))] : []));
+  $("lbChips").replaceChildren(...[from ? `🏅 ${from}-pair badge` : null, me.streak > 1 ? `🔥 ${me.streak} days in a row` : null]
+    .filter(Boolean).map(t => el("span", { class: "pill ok" }, t)));
+  const top = Math.max(1, ...b.rows.map(r => r.n)), medal = { 1: "🥇", 2: "🥈", 3: "🥉" };
+  $("lbList").replaceChildren(...(b.rows.length ? b.rows.map(r => el("li", { class: r.me ? "me" : "" },
+    el("span", { class: "place" }, medal[r.rank] || String(r.rank)),
+    el("span", { class: "who" }, r.name ? el("span", { "data-no-i18n": "" }, r.name) : el("span", { class: "muted" }, "A labeller"),
+      r.me ? el("span", { class: "pill todo" }, "you") : null),
+    el("span", { class: "bar" }, el("span", { class: "b-done", style: `width:${100 * r.n / top}%` })),
+    el("b", { class: "n" }, String(r.n))))
+    : [el("li", { class: "empty" }, "Nobody yet this week. Be the first!")]));
+}
+async function boardCard() {
+  try { LB = await api("/api/leaderboard"); } catch (e) { return; }      // admins and supervisors: no card here
+  if (!LB.on) return;
+  const t = LB.team, p = t.pairs ? 100 * t.done / t.pairs : 0;
+  $("lbTeam").textContent = `Together we have labelled ${t.done} of ${t.pairs} pairs.`;
+  $("lbTeamBar").style.width = p + "%";
+  $("lbName").checked = LB.me.show_name;
+  $("lbQuick").hidden = !LB.me.quick;
+  $("lbQuick").textContent = `${LB.me.quick} of your finished pairs went very fast and don't count yet. They are marked “too fast” in the list below: press “Look again”, check every outline, and they count.`;
+  drawBoard(); draw();
+  $("boardCard").hidden = false;
+}
+document.querySelectorAll("#lbSeg button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#lbSeg button").forEach(x => x.classList.toggle("on", x === b)); drawBoard();
+});
+$("lbName").onchange = async () => {
+  const box = $("lbName");
+  try { await api("/api/leaderboard/name", { method: "PUT", body: { show: box.checked } }); toast(box.checked ? "Your name is shown now" : "Your name is hidden now"); }
+  catch (err) { box.checked = !box.checked; toast(err.message, true); }
+};
 document.querySelectorAll("#filter button").forEach(b => b.onclick = () => {
   document.querySelectorAll("#filter button").forEach(x => x.classList.toggle("on", x === b)); draw();
 });
@@ -118,12 +179,14 @@ document.querySelectorAll("#filter button").forEach(b => b.onclick = () => {
       .map(([l, v, c]) => el("div", { class: "stat " + (c || "") }, el("div", { class: "label" }, l), el("div", { class: "value" }, String(v)))));
   draw();
   await batchCard(next);
+  if (me.role === "grader") await boardCard();
   setupTour("tasks", [
     { title: "Welcome", text: "A quick look at your home page. Use Next, or the arrow keys." },
     { el: "#ring", title: "Your progress", text: "How much of your work is finished (done or skipped)." },
     { el: "#go", title: "Continue labelling", text: "Opens the next pair you have not finished. This is usually all you need." },
     { el: "#batchCard", title: "Your batch", text: "Work comes in batches of about 30 pairs in a row. Finish one, then press Get next batch. A batch is kept for you for 7 days after your last work on it; after that it goes back to the others." },
     { el: "#stats", title: "Your numbers", text: "Pairs to do, done and skipped, and how many fruit and leaves you have marked." },
+    { el: "#boardCard", title: "Leaderboard", text: "Where you stand this week and overall, and how far the whole team is. Your name is hidden from the others until you choose to show it." },
     { el: "#filter", title: "Your pairs", text: "Every pair assigned to you, in date order. Filter by to do, done or skipped; open any of them again to correct it." },
     { el: ".appbar nav a[href='/guide']", title: "The guide", text: "How to label well, with pictures: hidden fruit, ripeness, leaves, keys. Read it once before you start." },
     { el: ".user-chip", title: "Your account", text: "Your details, and where you choose or change your password." },

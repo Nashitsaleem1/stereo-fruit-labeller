@@ -28,6 +28,7 @@ import batches as B
 import demo
 import link as LK
 import mailer
+import leaderboard
 import suggest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -85,7 +86,10 @@ MIGRATIONS = [("assignments", "reason", "TEXT"), ("assignments", "note", "TEXT")
               # which recording the pair comes from (dec_mar, oct_week, autumn), for batches
               ("pairs", "source", "TEXT"),
               # a view copied from the other image when drawn and not yet moved or checked ("left"/"right")
-              ("marks", "unchecked", "TEXT"), ("leaves", "unchecked", "TEXT")]
+              ("marks", "unchecked", "TEXT"), ("leaves", "unchecked", "TEXT"),
+              # leaderboard: show my name to other labellers (their choice); left out by an admin
+              ("users", "board_name", "INTEGER NOT NULL DEFAULT 0"),
+              ("users", "board_hidden", "INTEGER NOT NULL DEFAULT 0")]
 MAX_MS = 10 * 60 * 1000          # one drawing or editing gesture longer than 10 min is not believable
 MAX_ACTIVE_STEP = 120 * 1000     # the page reports active time at least every 30 s; more than 2 min at once is refused
 
@@ -693,7 +697,7 @@ def create_app(db_path=None):
 
     def user_pairs(uid):
         return [dict(r) for r in db().execute(
-            "SELECT p.*, a.status, a.reason, a.note, a.colour FROM assignments a JOIN pairs p ON p.id = a.pair_id "
+            "SELECT p.*, a.status, a.reason, a.note, a.colour, a.active_ms FROM assignments a JOIN pairs p ON p.id = a.pair_id "
             "WHERE a.user_id = ? AND p.excluded = 0 ORDER BY p.taken_at", (uid,))]
 
     def marks_for(uid, pid):
@@ -763,6 +767,7 @@ def create_app(db_path=None):
         return tuple(f if os.path.isabs(f) else os.path.join(app.config["IMG_DIR"], f)
                      for f in (p["left_file"], p["right_file"]))
 
+    leaderboard.register(app, db, login_required, get_setting, set_setting, log)
     suggest.register(app, db, login_required, get_setting, set_setting, log, full_images,
                      os.path.join(os.path.dirname(app.config["DB_PATH"]), "demo"))
 
@@ -1037,7 +1042,8 @@ def create_app(db_path=None):
             nl = db().execute("SELECT COUNT(*) FROM leaves WHERE user_id = ? AND pair_id = ?",
                               (g.user["id"], p["id"])).fetchone()[0]
             out.append(dict(id=p["id"], key=p["key"], taken_at=p["taken_at"], period=p["period"],
-                            status=p["status"], reason=SKIP_REASONS.get(p["reason"]), fruit=n, leaves=nl))
+                            status=p["status"], reason=SKIP_REASONS.get(p["reason"]), fruit=n, leaves=nl,
+                            quick=p["status"] == "done" and p["active_ms"] < leaderboard.MIN_ACTIVE_MS))
         return jsonify(out)
 
     @app.get("/api/pairs/<int:pid>")

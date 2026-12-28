@@ -145,6 +145,54 @@ class ToolTest(unittest.TestCase):
                 w = sys.modules["waitress"].serve
             self.assertEqual(w.call_args.kwargs["clear_untrusted_proxy_headers"], clear)
 
+    def test_leaderboard(self):
+        """Only pairs with real work count; names are hidden until shown; admins can leave someone out or switch it off."""
+        import leaderboard as L
+        a = self.assign_all(2)
+        c1, c2 = self.client("ann1", "ann1-pass-1"), self.client("ann2", "ann2-pass-1")
+
+        def finish(c, pid, ms):
+            self.assertEqual(c.post(f"/api/pairs/{pid}/time", json=dict(active_ms=ms)).status_code, 200)
+            self.assertEqual(c.post(f"/api/pairs/{pid}/status", json=dict(status="done")).status_code, 200)
+        self.assertIsNone(c1.get("/api/leaderboard").get_json()["week"]["rank"])
+        for p in self.pairs:
+            finish(c1, p, 1000)                                    # clicked through: nothing counts
+        finish(c2, self.pairs[0], 20000)
+        r = c1.get("/api/leaderboard").get_json()
+        self.assertEqual((r["me"]["quick"], r["me"]["total"], r["week"]["rank"], r["week"]["gap"]), (3, 0, None, 2))
+        self.assertEqual([t["quick"] for t in c1.get("/api/tasks").get_json()], [True] * 3)
+        self.assertEqual(r["week"]["rows"], [dict(rank=1, n=1, me=False, name=None)])
+        self.assertNotIn("ann2", json.dumps(r)); self.assertNotIn("Annotator Two", json.dumps(r))
+        self.assertEqual(r["team"], dict(done=1, pairs=3))
+        self.assertEqual(c2.put("/api/leaderboard/name", json=dict(show=True)).status_code, 200)
+        self.assertEqual(c2.put("/api/leaderboard/name", json=dict(show="yes")).status_code, 400)
+        self.assertEqual(c1.get("/api/leaderboard").get_json()["week"]["rows"][0]["name"], "Annotator T.")
+        c1.post(f"/api/pairs/{self.pairs[0]}/time", json=dict(active_ms=15000))         # looked again: now it counts
+        r = c1.get("/api/leaderboard").get_json()
+        self.assertEqual((r["me"]["quick"], r["week"]["rank"], r["week"]["tied"], r["me"]["streak"]), (2, 1, True, 1))
+        # admin side
+        self.assertEqual(c1.get("/api/admin/leaderboard").status_code, 403)
+        self.assertEqual(c1.put(f"/api/admin/leaderboard/{self.ann2}", json=dict(hidden=True)).status_code, 403)
+        self.assertEqual(a.get("/api/leaderboard").status_code, 403)
+        self.assertEqual({x["user"]: x["quick"] for x in a.get("/api/admin/leaderboard").get_json()["rows"]}, dict(ann1=2, ann2=0))
+        self.assertEqual(a.put(f"/api/admin/leaderboard/{self.ann2}", json=dict(hidden=True)).status_code, 200)
+        self.assertEqual(c2.get("/api/leaderboard").get_json(), dict(on=False))
+        self.assertEqual(c1.get("/api/leaderboard").get_json()["week"]["people"], 1)
+        self.assertEqual(a.put("/api/admin/leaderboard", json=dict(on=False)).status_code, 200)
+        self.assertEqual(c1.get("/api/leaderboard").get_json(), dict(on=False))
+        # an old pair finished again does not count for this week
+        con = A.connect(self.db)
+        now = time.time()
+        con.execute("INSERT INTO events (user_id, pair_id, kind, at, detail) VALUES (?, ?, 'status', ?, 'done')",
+                    (self.ann1, self.pairs[0], now - 15 * 86400))
+        p = next(x for x in L.standings(con, now) if x["id"] == self.ann1)
+        con.close()
+        self.assertEqual((p["week"], p["total"]), (0, 1))
+        # Monday 28 Dec 2026 00:30 in Turkey is still Sunday in UTC
+        self.assertEqual(L.week_start(L.day_of(1798407000)), L.day_of(1798407000))
+        self.assertEqual(L.streak({10, 9, 8, 6}, 11), 3)
+        self.assertEqual(L.streak({8}, 11), 0)
+
     def test_ai_suggestions(self):
         """Admins only at first (a setting opens it to everyone); the answer is kept per pair; graders see only their
         own pairs; accepted suggestions are saved as ordinary fruit with origin "ai" and counted under Timing."""

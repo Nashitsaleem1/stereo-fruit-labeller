@@ -43,6 +43,18 @@
         <div id="ovGraders"></div></div>
     </section>
 
+    <!-- ============================================================ leaderboard -->
+    <section data-tab="leaderboard" hidden>
+      <div class="page-head"><div><h1>Leaderboard</h1><p>Who is moving the labelling forward, and who needs a word.</p></div>
+        <span class="spacer"></span><label class="check admin-only" style="margin:0"><input type="checkbox" id="lbOn"><span>Labellers see the leaderboard</span></label></div>
+      <div class="stats" id="lbStats"></div>
+      <div class="card">
+        <div class="toolbar"><span class="seg" id="lbSeg"><button class="on" data-v="week">This week</button><button data-v="total">All time</button></span></div>
+        <div id="lbTable"></div>
+        <p class="muted small" id="lbNote" style="margin:12px 0 0"></p>
+      </div>
+    </section>
+
     <!-- ============================================================ people -->
     <section data-tab="people" hidden>
       <div class="page-head"><div><h1>People</h1><p>Access requests, accounts, roles and keys.</p></div>
@@ -253,6 +265,7 @@ const $ = (id) => document.getElementById(id);
 let ME = null, USERS = [], PROGRESS = [];
 const TABS = [
   ["overview", "Overview", "home", ["admin", "supervisor"], "Project"],
+  ["leaderboard", "Leaderboard", "trophy", ["admin", "supervisor"], "Project"],
   ["people", "People", "users", ["admin"], "Project"],
   ["batches", "Batches", "list", ["admin", "supervisor"], "Project"],
   ["pairs", "Pairs", "images", ["admin", "supervisor"], "Project"],
@@ -372,6 +385,44 @@ LOADERS.overview = async () => {
         el("span", { class: "b-skip", style: `width:${100 * g.skipped / g.all}%` }))),
       el("td", { class: "num" }, `${g.done} / ${g.all}`), el("td", { class: "num" }, fmt.v(tmap[u] && tmap[u].active_min)),
       el("td", { class: "num" }, fmt.v(tmap[u] && tmap[u].median_s_per_done_pair)))), "No graders assigned yet."));
+};
+
+// ------------------------------------------------------------ leaderboard
+let LB = null;
+function drawLeaderboard() {
+  const k = segValue("lbSeg"), admin = ME.role === "admin";
+  const rows = [...LB.rows].sort((a, b) => a.hidden - b.hidden || b[k] - a[k] || b.quick - a.quick);
+  $("lbTable").replaceChildren(table([["#", "num"], "Person", ["This week", "num"], ["All time", "num"], ["Too fast", "num"], ["Days in a row", "num"], "Last counted pair", ""],
+    rows.map(r => {
+      const rank = r[k + "_rank"], bad = r.quick >= 10 && r.quick > r.total;
+      return el("tr", { class: r.hidden ? "dim" : "" },
+        el("td", { class: "num" }, rank ? ({ 1: "🥇", 2: "🥈", 3: "🥉" }[rank] || String(rank)) : "–"),
+        el("td", {}, el("b", { "data-no-i18n": "" }, nameOf(r.user)), " ", r.hidden ? el("span", { class: "pill" }, "left out") : null,
+          el("div", { class: "small muted" }, r.show_name ? "name shown to labellers" : "name hidden from labellers")),
+        el("td", { class: "num" }, String(r.week)), el("td", { class: "num" }, String(r.total)),
+        el("td", { class: "num" }, r.quick ? el("span", { class: "pill" + (bad ? " bad" : " warn") }, String(r.quick)) : "0"),
+        el("td", { class: "num" }, String(r.streak)), el("td", {}, r.last ? fmt.ago(r.last) : "–"),
+        el("td", { style: "text-align:right" }, admin ? btn(r.hidden ? "Include" : "Leave out", async () => {
+          await api(`/api/admin/leaderboard/${r.id}`, { method: "PUT", body: { hidden: !r.hidden } }); await LOADERS.leaderboard();
+        }, "ghost") : null));
+    }), "No graders yet."));
+}
+LOADERS.leaderboard = async () => {
+  LB = await api("/api/admin/leaderboard");
+  if (ME.role === "admin" && !USERS.length) await getUsers();
+  const sum = (k) => LB.rows.reduce((s, r) => s + r[k], 0), quick = sum("quick");
+  $("lbOn").checked = LB.on;
+  $("lbStats").replaceChildren(
+    stat("Pairs that count", `${LB.team.done} / ${LB.team.pairs}`, "labelled by at least one person", "good"),
+    stat("Finished this week", sum("week"), "by all graders"),
+    stat("Finished too fast", quick, quick ? "check these before using them" : "none", quick ? "warn" : ""));
+  $("lbNote").textContent = `A pair counts when it is done and was worked on for at least ${LB.min_seconds} seconds. Faster ones are listed under Too fast: they are often copied outlines that nobody checked. The week starts on Monday.`;
+  drawLeaderboard();
+};
+seg("lbSeg", drawLeaderboard);
+$("lbOn").onchange = async () => {
+  try { await api("/api/admin/leaderboard", { method: "PUT", body: { on: $("lbOn").checked } }); toast("Saved"); }
+  catch (err) { $("lbOn").checked = !$("lbOn").checked; toast(err.message, true); }
 };
 
 // ------------------------------------------------------------ people
@@ -841,6 +892,7 @@ $("leafSave").onclick = async () => {
     { el: "#ovStats", before: go("overview"), title: "The headline numbers", text: "How much work is done, how many pairs at least two graders finished (needed for agreement), what was marked, and what waits for you." },
     { el: "#ovTodo", before: go("overview"), title: "Needs attention", text: "Requests to approve, pairs without graders, skips to look at. Each has a button that takes you there." },
     { el: "#ovFeed", before: go("overview"), title: "Recent activity", text: "The latest actions from the change log." },
+    { el: ".side a[data-tab='leaderboard']", title: "Leaderboard", text: "Who labelled how much this week and overall. Pairs finished in a few seconds are listed apart, because they are often not checked." },
     { el: ".side a[data-tab='people']", title: "People", text: "Access requests, accounts, roles and keys. Approve someone here; a new key is also how you reset a forgotten password." },
     { el: ".side a[data-tab='batches']", title: "Batches", text: "Work is handed out in batches of about 30 consecutive pairs. Graders press Get next batch; here you see which batches are free, in progress or done, the agreement batches (3 graders each), and an estimate of the hours left. You can give a batch to someone or take it back." },
     { el: ".side a[data-tab='pairs']", title: "Pairs", text: "Every image pair with each grader's status. Assign work here, open the read-only review, or remove a pair nobody can use." },
