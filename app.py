@@ -29,6 +29,7 @@ import demo
 import link as LK
 import mailer
 import leaderboard
+import pwreset
 import suggest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -831,6 +832,8 @@ def create_app(db_path=None):
             s = secrets.token_hex(32)
             set_setting(db(), "mail_link_secret", s)
         return s
+
+    pwreset.register(app, db, limiter, static, json_body, link_secret, password_problem, set_password)
 
     def decide_token(uid):
         exp = int(time.time()) + DECIDE_DAYS * 86400

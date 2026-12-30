@@ -81,7 +81,9 @@ The rest of this file is the detailed reference.
   through the export, read only. **grader**: labels their own pairs and never sees anyone else's marks.
 - People sign in with their **email and password**. They choose the password on the request form, or the first time
   they sign in with a key (the tool asks). Changing it later needs the current password, except right after signing in
-  with a key: so a **forgotten password** is reset by pressing **New key** for that person.
+  with a key.
+- **Forgotten password**: *Forgot your password?* on the sign-in page emails a link (one hour, works once; needs email
+  set up, see `pwreset.py`). Without email, press **New key** for that person.
 - Everyone also has a **secret key** (`tl-...`), a backup way in. The server keeps only a hash of it, so
   a key is shown once: when you approve someone, add someone, or press **New key** (the old key then stops working).
   The first admin account can also sign in with username and password.

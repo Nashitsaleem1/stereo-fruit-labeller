@@ -773,6 +773,7 @@ const ACTION = { mark_add: "drew a fruit", mark_change: "changed a fruit", mark_
   reject: "rejected a request", new_key: "made a new key", add_user: "added a person", role: "changed a role",
   user_active: "switched someone on", user_disabled: "switched someone off", requests: "changed request settings",
   password_set: "chose a password", password_changed: "changed password",
+  reset_asked: "asked for a new password link", password_reset: "reset a forgotten password",
   assign: "assigned pairs", exclude: "removed a pair", include: "put a pair back",
   link_run: "linked the tomatoes", link_check_sample: "drew links to check",
   ai_suggest: "asked the AI for suggestions", setting: "changed a setting" };
@@ -893,7 +894,7 @@ $("leafSave").onclick = async () => {
     { el: "#ovTodo", before: go("overview"), title: "Needs attention", text: "Requests to approve, pairs without graders, skips to look at. Each has a button that takes you there." },
     { el: "#ovFeed", before: go("overview"), title: "Recent activity", text: "The latest actions from the change log." },
     { el: ".side a[data-tab='leaderboard']", title: "Leaderboard", text: "Who labelled how much this week and overall. Pairs finished in a few seconds are listed apart, because they are often not checked." },
-    { el: ".side a[data-tab='people']", title: "People", text: "Access requests, accounts, roles and keys. Approve someone here; a new key is also how you reset a forgotten password." },
+    { el: ".side a[data-tab='people']", title: "People", text: "Access requests, accounts, roles and keys. Approve someone here. People who forget their password reset it themselves by email; a new key is the backup." },
     { el: ".side a[data-tab='batches']", title: "Batches", text: "Work is handed out in batches of about 30 consecutive pairs. Graders press Get next batch; here you see which batches are free, in progress or done, the agreement batches (3 graders each), and an estimate of the hours left. You can give a batch to someone or take it back." },
     { el: ".side a[data-tab='pairs']", title: "Pairs", text: "Every image pair with each grader's status. Assign work here, open the read-only review, or remove a pair nobody can use." },
     { el: ".side a[data-tab='agreement']", title: "Agreement", text: "Do graders find and mark the same fruit and leaves? Each number has a plain explanation. This is the dataset's Technical Validation." },

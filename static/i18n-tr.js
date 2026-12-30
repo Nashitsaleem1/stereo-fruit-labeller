@@ -17,6 +17,30 @@ const AGO = (s) => s.replace(/^just now$/, "az önce").replace(/^(\d+) min ago$/
 
 const EXTRA = {
   text: {
+    "Tomato Labels: New Password": "Domates Etiketleri: Yeni Şifre",
+    "Type your email. We send you a link to choose a new password.": "E-postanızı yazın. Size yeni şifre seçmeniz için bir bağlantı gönderelim.",
+    "Send me the link": "Bağlantıyı gönder",
+    "Check your email": "E-postanızı kontrol edin",
+    "If this email has an account, a link is on its way. It works once, for one hour.": "Bu e-postanın bir hesabı varsa bağlantı yolda. Bir kez ve bir saat boyunca çalışır.",
+    "Nothing after a few minutes? Look in your spam folder, and check that you typed the email you signed up with. If it still does not arrive, ask the project team for a new secret key.": "Birkaç dakika sonra hâlâ gelmediyse spam klasörüne bakın ve kayıt olduğunuz e-postayı yazdığınızdan emin olun. Yine gelmezse proje ekibinden yeni bir gizli anahtar isteyin.",
+    "Try again": "Tekrar dene",
+    "Choose a new password": "Yeni bir şifre seçin",
+    "Password changed": "Şifre değiştirildi",
+    "You can sign in with your new password now. You were signed out on all other devices.": "Artık yeni şifrenizle giriş yapabilirsiniz. Diğer tüm cihazlarda oturumunuz kapatıldı.",
+    "This link does not work any more": "Bu bağlantı artık çalışmıyor",
+    "A link works once, for one hour. Ask for a new one.": "Bir bağlantı bir kez ve bir saat boyunca çalışır. Yeni bir tane isteyin.",
+    "Send me a new link": "Yeni bağlantı gönder",
+    "Back to sign in": "Girişe dön",
+    "please type your email address": "lütfen e-posta adresinizi yazın",
+    "this tool cannot send emails; ask the project team for a new secret key": "bu araç e-posta gönderemiyor; proje ekibinden yeni bir gizli anahtar isteyin",
+    "too many requests; look for the email we sent, or try again in an hour": "çok fazla istek; gönderdiğimiz e-postaya bakın veya bir saat sonra tekrar deneyin",
+    "this link does not work any more; ask for a new one": "bu bağlantı artık çalışmıyor; yeni bir tane isteyin",
+    "the password needs at least 8 characters": "şifre en az 8 karakter olmalı",
+    "the password is too long": "şifre çok uzun",
+    "the password cannot be your username or email": "şifre, kullanıcı adınız veya e-postanız olamaz",
+    "asked for a new password link": "yeni şifre bağlantısı istedi",
+    "reset a forgotten password": "unutulan şifreyi sıfırladı",
+    "Access requests, accounts, roles and keys. Approve someone here. People who forget their password reset it themselves by email; a new key is the backup.": "Erişim istekleri, hesaplar, roller ve anahtarlar. Birini burada onaylayın. Şifresini unutanlar e-postayla kendileri sıfırlar; yeni anahtar yedek yoldur.",
     // the demo page: the idea for beginners
     "Yes, roughly. Two small cameras look at the same plant from two places. From the difference between their photos, a computer works out how far away each tomato is, how big it is, and about how much it weighs.": "Evet, yaklaşık olarak. İki küçük kamera aynı bitkiye iki ayrı yerden bakar. Bilgisayar, fotoğraflar arasındaki farktan her domatesin ne kadar uzakta, ne kadar büyük ve yaklaşık kaç gram olduğunu bulur.",
     "New to this? Start here": "Konuya yeni misiniz? Buradan başlayın",
@@ -317,7 +341,10 @@ const EXTRA = {
     "changed a setting": "bir ayarı değiştirdi"
   },
   html: {
-    "On the labelling screen, the button <b>Ask the AI</b> runs the paper's detector on the pair: it suggests an ellipse and a ripeness for each tomato in both images. Graders accept, move, resize or delete the suggestions; nothing is saved until they accept one. Fruit accepted from the AI are counted under Timing as \"From AI\".": "Etiketleme ekranında <b>Yapay zekâya sor</b> düğmesi makaledeki tespit modelini çifte uygular: iki görüntüdeki her domates için bir elips ve olgunluk önerir. Etiketleyiciler önerileri kabul eder, taşır, boyutlandırır veya siler; biri kabul edilmeden hiçbir şey kaydedilmez. Yapay zekâdan kabul edilen meyveler Zamanlama bölümünde \"Yapay zekâdan\" olarak sayılır."
+    "People sign in with their email and password; the key is their backup. Forgotten password? They press Forgot your password? on the sign-in page and get a link by email. No email, or a lost key? Press New key next to the person and send it: they sign in with it and choose a new password. The old key stops working. Switch off stops an account but keeps its marks.": "Kişiler <b>e-posta ve şifreleriyle</b> giriş yapar; anahtar yedek yoldur. <b>Şifre mi unutuldu?</b> Giriş sayfasında <b>Şifrenizi mi unuttunuz?</b> bağlantısına basıp e-postayla bir bağlantı alırlar. E-posta gelmiyor mu veya anahtar mı kayboldu? Kişinin yanındaki <b>Yeni anahtar</b> düğmesine basıp anahtarı gönderin: onunla giriş yapıp yeni şifre seçerler. Eski anahtar çalışmaz olur. <b>Kapat</b> hesabı durdurur ama işaretlerini saklar.",
+    "Get a link by email and choose a new one. You don't need the old password.": "<a href=\"/reset\">E-postayla bir bağlantı alın</a> ve yeni bir şifre seçin. Eski şifre gerekmez.",
+    "Press Forgot your password? on the sign-in page. You get an email with a link to choose a new one.": "Giriş sayfasında <b>Şifrenizi mi unuttunuz?</b> bağlantısına basın. Yeni şifre seçmeniz için bir e-posta alırsınız.",
+    "On the labelling screen, the button Ask the AI runs the paper's detector on the pair: it suggests an ellipse and a ripeness for each tomato in both images. Graders accept, move, resize or delete the suggestions; nothing is saved until they accept one. Fruit accepted from the AI are counted under Timing as \"From AI\".": "Etiketleme ekranında <b>Yapay zekâya sor</b> düğmesi makaledeki tespit modelini çifte uygular: iki görüntüdeki her domates için bir elips ve olgunluk önerir. Etiketleyiciler önerileri kabul eder, taşır, boyutlandırır veya siler; biri kabul edilmeden hiçbir şey kaydedilmez. Yapay zekâdan kabul edilen meyveler Zamanlama bölümünde \"Yapay zekâdan\" olarak sayılır."
   },
   patterns: [
     [/^Accept all (\d+)$/, "Tümünü kabul et ($1)"],

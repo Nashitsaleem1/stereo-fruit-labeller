@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<title>Tomato Labels: New Password</title>
+<script src="/static/theme.js"></script>
+<script src="/static/i18n-tr.js"></script>
+<script src="/static/i18n.js"></script>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header id="appbar"></header>
+<main class="auth">
+  <div class="card">
+    <div id="ask" hidden>
+      <h1>Forgot your password?</h1>
+      <p class="sub">Type your email. We send you a link to choose a new password.</p>
+      <form id="askForm">
+        <label class="field"><span>Email</span><input id="email" type="email" autocomplete="username" required maxlength="120" placeholder="you@example.com"></label>
+        <button class="primary" type="submit" id="askBtn">Send me the link</button>
+        <p id="askMsg" class="err small" role="alert"></p>
+      </form>
+    </div>
+    <div id="sent" hidden>
+      <h1>Check your email</h1>
+      <p>If this email has an account, a link is on its way. It works once, for one hour.</p>
+      <p class="muted small">Nothing after a few minutes? Look in your spam folder, and check that you typed the email you signed up with. If it still does not arrive, ask the project team for a new secret key.</p>
+      <p><a href="/reset" id="again">Try again</a></p>
+    </div>
+    <div id="set" hidden>
+      <h1>Choose a new password</h1>
+      <p class="sub" id="who" data-no-i18n></p>
+      <form id="setForm">
+        <input type="email" id="userField" autocomplete="username" hidden>
+        <label class="field"><span>New password</span><input id="pw1" type="password" autocomplete="new-password" required minlength="8" maxlength="200"></label>
+        <label class="field"><span>New password again</span><input id="pw2" type="password" autocomplete="new-password" required minlength="8" maxlength="200"></label>
+        <p class="muted small" style="margin-top:-6px">At least 8 characters. A short sentence is easy to remember and hard to guess.</p>
+        <button class="primary" type="submit" id="setBtn">Save password</button>
+        <p id="setMsg" class="err small" role="alert"></p>
+      </form>
+    </div>
+    <div id="done" hidden>
+      <h1>Password changed</h1>
+      <p>You can sign in with your new password now. You were signed out on all other devices.</p>
+      <p><a class="btn primary" href="/login">Sign in</a></p>
+    </div>
+    <div id="old" hidden>
+      <h1>This link does not work any more</h1>
+      <p>A link works once, for one hour. Ask for a new one.</p>
+      <p><a class="btn primary" href="/reset" id="newLink">Send me a new link</a></p>
+    </div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+    <p class="muted" style="margin:0"><a href="/login">Back to sign in</a></p>
+  </div>
+</main>
+<script src="/static/common.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+appBar(null, "/login");
+const show = (id) => ["ask", "sent", "set", "done", "old"].forEach(x => $(x).hidden = x !== id);
+// the secret part of the link comes after "#", so the browser never sends it as part of an address
+const token = location.hash.slice(1);
+const reset = (what, body) => api("/api/reset/" + what, { method: "POST", body });
+function busy(btn, on) { $(btn).disabled = on; }
+$("askForm").addEventListener("submit", async (e) => {
+  e.preventDefault(); $("askMsg").textContent = ""; busy("askBtn", true);
+  try { await reset("request", { email: $("email").value }); show("sent"); }
+  catch (err) { $("askMsg").textContent = err.message; }
+  busy("askBtn", false);
+});
+$("setForm").addEventListener("submit", async (e) => {
+  e.preventDefault(); $("setMsg").textContent = "";
+  if ($("pw1").value !== $("pw2").value) { $("setMsg").textContent = "The two new passwords are not the same."; return; }
+  busy("setBtn", true);
+  try { await reset("set", { token, password: $("pw1").value }); history.replaceState(null, "", "/reset"); show("done"); }
+  catch (err) { if (err.status === 404) show("old"); else $("setMsg").textContent = err.message; }
+  busy("setBtn", false);
+});
+window.addEventListener("hashchange", () => location.reload());
+for (const id of ["again", "newLink"]) $(id).onclick = (e) => { e.preventDefault(); history.replaceState(null, "", "/reset"); location.reload(); };
+(async () => {
+  if (!token) { show("ask"); $("email").focus(); return; }
+  try { const r = await reset("check", { token }); $("who").textContent = $("userField").value = r.email; show("set"); $("pw1").focus(); }
+  catch (err) { if (err.status === 404) show("old"); else { show("ask"); $("askMsg").textContent = err.message; } }
+})();
+</script>
+</body>
+</html>

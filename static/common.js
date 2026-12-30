@@ -9,7 +9,7 @@ async function api(path, opts = {}) {
   const r = await fetch(path, o);
   if (r.status === 401 && !path.endsWith("/login")) { location.href = "/login"; throw new Error("not logged in"); }
   const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(data.error || r.statusText);
+  if (!r.ok) throw Object.assign(new Error(data.error || r.statusText), { status: r.status });
   return data;
 }
 

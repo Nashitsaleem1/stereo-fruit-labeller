@@ -623,6 +623,60 @@ class ToolTest(unittest.TestCase):
         c = self.app.test_client()                                                          # signs in with own password
         self.assertEqual(c.post("/api/login", json=dict(username="ayse@example.org", password="tomato-garden-9")).status_code, 200)
 
+    def test_forgotten_password_by_email(self):
+        outbox = self.mail_env()
+        con = A.connect(self.app.config["DB_PATH"])
+        con.execute("UPDATE users SET email = 'g1@example.org' WHERE username = 'ann1'")
+        con.commit()
+        old = self.client("ann1", "ann1-pass-1")
+        anon = self.app.test_client()
+        ask = lambda e: anon.post("/api/reset/request", json=dict(email=e))
+        self.assertEqual(anon.get("/reset").status_code, 200)
+        self.assertEqual(ask("nope").status_code, 400)
+        r = ask("stranger@example.org")
+        self.assertEqual((r.status_code, r.get_json(), len(outbox)), (200, dict(ok=True), 0))   # same answer, no mail
+        r = ask(" G1@Example.org ")
+        self.assertEqual((r.status_code, r.get_json(), len(outbox)), (200, dict(ok=True), 1))
+        self.assertEqual(outbox[0]["To"], "g1@example.org")
+        link = next(w for w in outbox[0].get_content().split() if "/reset#" in w)
+        self.assertTrue(link.startswith("https://labels.example.org/reset#"))
+        token = link.split("#")[1]
+        uid, exp, sig = token.split("-")
+        setpw = lambda t, p: anon.post("/api/reset/set", json=dict(token=t, password=p))
+        for bad in (f"{int(uid) + 1}-{exp}-{sig}", f"{uid}-{int(exp) + 9}-{sig}", f"{uid}-{exp}-{'0' * 64}",
+                    f"{uid}-{exp}-\u00e9", "x", "", None, "\u00b2-1-a"):
+            self.assertEqual(setpw(bad, "new-garden-22").status_code, 404, bad)
+        self.assertEqual(anon.post("/api/reset/check", json=dict(token=token)).get_json(), dict(email="g1@example.org"))
+        self.assertEqual(setpw(token, "short").status_code, 400)
+        self.assertEqual(setpw(token, "g1@example.org").status_code, 400)
+        real = time.time
+        try:                                                                        # an hour later: expired
+            time.time = lambda: real() + 3700
+            self.assertEqual(setpw(token, "new-garden-22").status_code, 404)
+        finally:
+            time.time = real
+        self.assertEqual(old.get("/api/me").status_code, 200)                       # nothing changed so far
+        self.assertEqual(setpw(token, "new-garden-22").status_code, 200)
+        self.assertIn("changed", outbox[-1].get_content())
+        self.assertEqual(old.get("/api/me").status_code, 401)                       # signed out everywhere
+        self.assertEqual(setpw(token, "other-garden-33").status_code, 404)          # works once
+        login = lambda p: anon.post("/api/login", json=dict(username="g1@example.org", password=p)).status_code
+        self.assertEqual((login("ann1-pass-1"), login("new-garden-22")), (401, 200))
+        # a switched-off account gets no email and its open link is dead; three requests an hour per address
+        ask("g1@example.org")
+        token = outbox[-1].get_content().split("/reset#")[1].split()[0]
+        con.execute("UPDATE users SET status = 'disabled' WHERE username = 'ann1'")
+        con.commit()
+        n = len(outbox)
+        self.assertEqual(setpw(token, "other-garden-33").status_code, 404)
+        self.assertEqual((ask("g1@example.org").status_code, len(outbox)), (200, n))
+        self.assertEqual(ask("g1@example.org").status_code, 429)
+        con.close()
+
+    def test_forgotten_password_needs_email_set_up(self):
+        r = self.app.test_client().post("/api/reset/request", json=dict(email="g1@example.org"))
+        self.assertEqual(r.status_code, 503)
+
     def test_email_link_rejects_and_expires(self):
         outbox = self.mail_env()
         a = self.client("admin", "admin-pass-1")
